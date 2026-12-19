@@ -928,8 +928,8 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
   };
 
   // Get card colors and dimensions from configuration
-  const cardColors = event.type === 'git' ? threeColors.cards.git : threeColors.cards.spec;
-  const cardOpacities = event.type === 'git' ? threeOpacities.cards.git : threeOpacities.cards.spec;
+  const cardColors = threeColors.cards[event.type];
+  const cardOpacities = threeOpacities.cards[event.type];
   
   // Calculate text opacity based on current card opacity
   const textOpacity = currentOpacity;
@@ -937,9 +937,9 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
   // Memoize text content to prevent font reprocessing during animations
   const textContent = useMemo(() => {
     return trackExpensiveOperation('textContent', () => {
-    const headerText = event.type === 'git' ? 'GIT COMMIT' : 'SPEC CHANGE';
+    const headerText = event.type === 'git' ? 'GIT COMMIT' : event.type === 'dolt' ? 'KB COMMIT' : 'SPEC CHANGE';
     const mainText = event.title.length > 80 ? event.title.substring(0, 80) + '...' : event.title;
-    const typeText = event.type === 'git' ? 'Commit' : 'Spec';
+    const typeText = event.type === 'git' || event.type === 'dolt' ? 'Commit' : 'Spec';
     const dateText = event.timestamp.toLocaleDateString();
 
     let statsLine1 = '';
@@ -949,6 +949,9 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
       const gitEvent = event as GitTimelineEvent;
       statsLine1 = `Files: +${gitEvent.stats?.filesAdded ?? gitEvent.stats?.filesCreated ?? 0} ~${gitEvent.stats?.filesModified ?? 0} -${gitEvent.stats?.filesDeleted ?? 0}`;
       statsLine2 = `Lines: +${gitEvent.stats?.linesAdded ?? 0} -${gitEvent.stats?.linesDeleted ?? 0}`;
+    } else if (event.type === 'dolt') {
+      statsLine1 = `Entities: +${event.stats.entitiesAdded} ~${event.stats.entitiesModified} -${event.stats.entitiesRemoved}`;
+      statsLine2 = `By: ${event.committer}`;
     } else {
       const specEvent = event as SpecTimelineEvent;
       statsLine1 = `Prompts: ${specEvent.stats?.promptCount ?? 0} | Tools: ${specEvent.stats?.toolInvocations ?? 0}`;

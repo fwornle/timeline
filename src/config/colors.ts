@@ -75,6 +75,14 @@ export const colors = {
       accent: 'rgba(147, 197, 253, 1)',          // accent-300 for highlights
       shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
     },
+    dolt: {
+      // KB commits (Dolt) - green theme
+      background: 'rgba(6, 78, 59, 0.95)',       // emerald-900 with opacity
+      header: 'rgba(4, 120, 87, 0.9)',           // emerald-700 with opacity
+      text: 'rgba(255, 255, 255, 1)',            // white
+      accent: 'rgba(110, 231, 183, 1)',          // emerald-300 for highlights
+      shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
+    },
     spec: {
       // Spec changes - Warm orange/amber theme for contrast
       background: 'rgba(146, 64, 14, 0.95)',     // amber-800 equivalent
@@ -230,6 +238,13 @@ export const threeColors = {
       accent: colorUtils.rgbaToHex(colors.cards.git.accent),
       shadow: colorUtils.rgbaToHex(colors.cards.git.shadow),
     },
+    dolt: {
+      background: colorUtils.rgbaToHex(colors.cards.dolt.background),
+      header: colorUtils.rgbaToHex(colors.cards.dolt.header),
+      text: colorUtils.rgbaToHex(colors.cards.dolt.text),
+      accent: colorUtils.rgbaToHex(colors.cards.dolt.accent),
+      shadow: colorUtils.rgbaToHex(colors.cards.dolt.shadow),
+    },
     spec: {
       background: colorUtils.rgbaToHex(colors.cards.spec.background),
       header: colorUtils.rgbaToHex(colors.cards.spec.header),
@@ -258,6 +273,11 @@ export const threeOpacities = {
       background: colorUtils.getOpacity(colors.cards.git.background),
       header: colorUtils.getOpacity(colors.cards.git.header),
       shadow: colorUtils.getOpacity(colors.cards.git.shadow),
+    },
+    dolt: {
+      background: colorUtils.getOpacity(colors.cards.dolt.background),
+      header: colorUtils.getOpacity(colors.cards.dolt.header),
+      shadow: colorUtils.getOpacity(colors.cards.dolt.shadow),
     },
     spec: {
       background: colorUtils.getOpacity(colors.cards.spec.background),

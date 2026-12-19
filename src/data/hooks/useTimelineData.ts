@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { TimelineEvent, TimelinePeriod } from '../types/TimelineEvent';
 import { GitService } from '../services/GitService';
 import { SpecStoryService } from '../services/SpecStoryService';
+import { DoltRepositoryService } from '../services/DoltRepositoryService';
 import { Logger } from '../../utils/logging/Logger';
 
 interface DataSourceState {
@@ -28,6 +29,14 @@ interface TimelineFilter {
 // API base URL - use 3031 as server auto-detects port conflicts
 const API_BASE_URL = 'http://localhost:3030/api/v1';
 
+/** `?source=dolt` swaps git+spec for the coding KB's Dolt commit history. */
+const isDoltSource = (): boolean =>
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('source') === 'dolt';
+
+async function fetchDoltAsResult() {
+  return { events: await new DoltRepositoryService().getHistory(), mocked: false };
+}
+
 export function useTimelineData(repoUrl: string) {
   // State
   const [state, setState] = useState<TimelineDataState>({
@@ -49,8 +58,18 @@ export function useTimelineData(repoUrl: string) {
   const [hasInitialFetch, setHasInitialFetch] = useState(false);
 
   // Initialize services - memoize to prevent recreation
-  const gitService = useCallback(() => new GitService(API_BASE_URL, repoUrl), [repoUrl]);
-  const specService = useCallback(() => new SpecStoryService(API_BASE_URL, repoUrl), [repoUrl]);
+  const gitService = useCallback(
+    () => isDoltSource()
+      ? { fetchGitHistory: fetchDoltAsResult }
+      : new GitService(API_BASE_URL, repoUrl),
+    [repoUrl],
+  );
+  const specService = useCallback(
+    () => isDoltSource()
+      ? { fetchSpecHistory: async () => ({ events: [], mocked: false }) }
+      : new SpecStoryService(API_BASE_URL, repoUrl),
+    [repoUrl],
+  );
 
   // Fetch data from server
   const fetchTimelineData = useCallback(async (force = false) => {

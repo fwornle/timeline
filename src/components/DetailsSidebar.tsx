@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAppSelector, useAppDispatch, type RootState } from '../store';
 import { closeDetails } from '../store/slices/uiSlice';
-import { SpecTimelineEvent, GitTimelineEvent } from '../data/types/TimelineEvent';
+import { SpecTimelineEvent, GitTimelineEvent, DoltTimelineEvent } from '../data/types/TimelineEvent';
 import SpecDetailsView from './details/SpecDetailsView';
 import GitDetailsView from './details/GitDetailsView';
+import DoltDetailsView from './details/DoltDetailsView';
 import { Logger } from '../utils/logging/Logger';
 
 const DetailsSidebar: React.FC = () => {
@@ -108,6 +109,8 @@ const DetailsSidebar: React.FC = () => {
         return <SpecDetailsView event={selectedEventForDetails as SpecTimelineEvent} />;
       case 'git':
         return <GitDetailsView event={selectedEventForDetails as GitTimelineEvent} />;
+      case 'dolt':
+        return <DoltDetailsView event={selectedEventForDetails as DoltTimelineEvent} />;
       default:
         return (
           <div className="p-8 text-center">
@@ -147,9 +150,10 @@ const DetailsSidebar: React.FC = () => {
     >
       {/* Header - similar to metrics plot */}
       <div
-        className="px-6 py-4 flex items-center justify-between"
+        className="flex items-center justify-between"
         style={{
           height: '60px',
+          padding: '0 28px 0 32px',
           borderBottom: sidebarOpen ? '1px solid rgba(71, 85, 105, 0.2)' : 'none',
         }}
       >
@@ -162,6 +166,7 @@ const DetailsSidebar: React.FC = () => {
           }}>
             {selectedEventForDetails?.type === 'spec' ? 'Specification Details' : 
              selectedEventForDetails?.type === 'git' ? 'Commit Details' : 
+             selectedEventForDetails?.type === 'dolt' ? 'Knowledge Base Change' :
              'Event Details'}
           </span>
         </div>

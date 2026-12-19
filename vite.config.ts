@@ -8,6 +8,12 @@ export default defineConfig({
   server: {
     port: 3001, // Use a different port for the frontend
     proxy: {
+      // KB commit history lives in the coding obs-api (GET /history/*).
+      '/history': {
+        target: process.env.OBS_API_URL ?? 'http://localhost:12436',
+        changeOrigin: true,
+        secure: false,
+      },
       '/api': {
         target: 'http://localhost:3030',
         changeOrigin: true,
