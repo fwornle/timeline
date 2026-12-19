@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { DoltTimelineEvent } from '../../data/types/TimelineEvent';
+import { parseDescription, observationTitle, type DescriptionBlock } from '../../utils/doltDescription';
 import { DoltRepositoryService, type DoltCommitDetail, type DoltCommitEntity } from '../../data/services/DoltRepositoryService';
 
 const service = new DoltRepositoryService();
@@ -30,39 +31,6 @@ const COMMITTER_LABEL: Record<string, string> = {
   'migrate-kb-to-dolt': 'Migration',
 };
 
-const KNOWN_LABELS = ['Intent', 'Approach', 'Artifacts', 'Result', 'Status', 'Outcome', 'Context'];
-const LABEL_RE = new RegExp(`^(${KNOWN_LABELS.join('|')}):\\s*(.*)$`);
-
-type Block =
-  | { kind: 'field'; label: string; text: string }
-  | { kind: 'heading'; text: string }
-  | { kind: 'bullet'; text: string }
-  | { kind: 'para'; text: string };
-
-/** Observations are "Intent: … / Approach: … / Artifacts: … / Result: …";
- *  insights are markdown (`## Purpose`, `- bullets`); digests are prose. */
-function parseDescription(desc: string): Block[] {
-  const blocks: Block[] = [];
-  let para: string[] = [];
-  const flush = () => {
-    if (para.length > 0) blocks.push({ kind: 'para', text: para.join(' ') });
-    para = [];
-  };
-  for (const raw of desc.split('\n')) {
-    const line = raw.trim();
-    if (!line) { flush(); continue; }
-    const field = LABEL_RE.exec(line);
-    const heading = /^#{1,4}\s+(.*)$/.exec(line);
-    const bullet = /^[-*]\s+(.*)$/.exec(line);
-    if (field) { flush(); blocks.push({ kind: 'field', label: field[1], text: field[2] }); }
-    else if (heading) { flush(); blocks.push({ kind: 'heading', text: heading[1] }); }
-    else if (bullet) { flush(); blocks.push({ kind: 'bullet', text: bullet[1] }); }
-    else para.push(line);
-  }
-  flush();
-  return blocks;
-}
-
 /** `code` spans and **bold** inside a line. */
 function inline(text: string): React.ReactNode[] {
   return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) => {
@@ -75,7 +43,7 @@ function inline(text: string): React.ReactNode[] {
 }
 
 const Description: React.FC<{ text: string }> = ({ text }) => {
-  const blocks = useMemo(() => parseDescription(text), [text]);
+  const blocks: DescriptionBlock[] = useMemo(() => parseDescription(text), [text]);
   return (
     <div style={{ fontSize: 13, lineHeight: 1.6, color: C.text }}>
       {blocks.map((b, i) => {
@@ -149,9 +117,8 @@ const EntityCard: React.FC<{ e: DoltCommitEntity }> = ({ e }) => {
 /** An entity's readable title. Stored observation names are cut at 80
  *  characters, so an observation uses the full Intent line instead. */
 function titleOf(e: DoltCommitEntity): string | null {
-  if (e.ontologyClass === 'Observation' && e.description) {
-    const m = /^Intent:\s*(.+)$/m.exec(e.description);
-    if (m) return m[1];
+  if (e.ontologyClass === 'Observation') {
+    return observationTitle(e.description) ?? (e.name ? e.name.replace(/^Intent:\s*/, '') : null);
   }
   return e.name ? e.name.replace(/^Intent:\s*/, '') : null;
 }

@@ -1,12 +1,18 @@
 /**
  * Utilities for calculating and processing code metrics from timeline events
  */
-import type { TimelineEvent, GitTimelineEvent } from '../../data/types/TimelineEvent';
+import type { TimelineEvent, GitTimelineEvent, DoltTimelineEvent } from '../../data/types/TimelineEvent';
 import { Logger } from '../logging/Logger';
 import { positionToDate } from '../timeline/timelineCalculations';
 
 export interface CodeMetricsPoint {
   timestamp: Date;
+  /** Which event source produced this series: git line/file stats or Dolt
+   *  entity stats. In the dolt case `cumulativeLinesOfCode` holds cumulative
+   *  entity changes, `totalFiles` the per-interval changes, and
+   *  `linesAdded`/`filesModified`/`linesDeleted` the interval's
+   *  entities added / modified / removed. */
+  source: 'git' | 'dolt';
   cumulativeLinesOfCode: number;
   totalFiles: number;
   commitCount: number;
@@ -36,8 +42,15 @@ export function calculateCodeMetrics(events: TimelineEvent[]): CodeMetricsPoint[
   const gitEvents = events
     .filter((event): event is GitTimelineEvent => event.type === 'git')
     .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  const doltEvents = events
+    .filter((event): event is DoltTimelineEvent => event.type === 'dolt')
+    .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  // Dolt events form their own series (entity changes instead of
+  // lines/files) when no git events are present.
+  const isDolt = gitEvents.length === 0 && doltEvents.length > 0;
+  const sourceEvents = isDolt ? doltEvents : gitEvents;
 
-  if (gitEvents.length === 0) {
+  if (sourceEvents.length === 0) {
     return [];
   }
 
@@ -45,10 +58,14 @@ export function calculateCodeMetrics(events: TimelineEvent[]): CodeMetricsPoint[
   let cumulativeLinesOfCode = 0;
   let totalFiles = 0;
   let commitCount = 0;
+  let bucketAdded = 0;
+  let bucketModified = 0;
+  let bucketRemoved = 0;
+  let bucketChanges = 0;
 
   // Get the time range
-  const startTime = gitEvents[0].timestamp;
-  const endTime = gitEvents[gitEvents.length - 1].timestamp;
+  const startTime = sourceEvents[0].timestamp;
+  const endTime = sourceEvents[sourceEvents.length - 1].timestamp;
   const totalTimeSpan = endTime.getTime() - startTime.getTime();
 
   // Create time intervals - ensure daily intervals for proper weekend detection
@@ -112,48 +129,64 @@ export function calculateCodeMetrics(events: TimelineEvent[]): CodeMetricsPoint[
   let eventIndex = 0;
 
   timePoints.forEach((timePoint) => {
-    // Process all git events up to this time point
-    while (eventIndex < gitEvents.length && gitEvents[eventIndex].timestamp <= timePoint) {
-      const event = gitEvents[eventIndex];
+    // Process all source events up to this time point
+    while (eventIndex < sourceEvents.length && sourceEvents[eventIndex].timestamp <= timePoint) {
+      const event = sourceEvents[eventIndex];
 
       // Update cumulative metrics
       commitCount++;
+      if (isDolt) {
+        const stats = (event as DoltTimelineEvent).stats;
+        const added = stats.entitiesAdded || 0;
+        const modified = stats.entitiesModified || 0;
+        const removed = stats.entitiesRemoved || 0;
+        bucketAdded += added;
+        bucketModified += modified;
+        bucketRemoved += removed;
+        bucketChanges += added + modified + removed;
+        cumulativeLinesOfCode += added + modified + removed;
+      } else {
+        const stats = (event as GitTimelineEvent).stats;
+        if (stats) {
+          // Update lines of code (cumulative)
+          const linesDelta = stats.linesDelta || (stats.linesAdded || 0) - (stats.linesDeleted || 0);
+          cumulativeLinesOfCode += linesDelta;
 
-      const stats = event.stats;
-      if (stats) {
-        // Update lines of code (cumulative)
-        const linesDelta = stats.linesDelta || (stats.linesAdded || 0) - (stats.linesDeleted || 0);
-        cumulativeLinesOfCode += linesDelta;
+          // Update file count (approximate - this is a simplified calculation)
+          const filesAdded = stats.filesAdded || stats.filesCreated || 0;
+          const filesDeleted = stats.filesDeleted || 0;
+          totalFiles += filesAdded - filesDeleted;
 
-        // Update file count (approximate - this is a simplified calculation)
-        const filesAdded = stats.filesAdded || stats.filesCreated || 0;
-        const filesDeleted = stats.filesDeleted || 0;
-        totalFiles += filesAdded - filesDeleted;
-
-        // Ensure totalFiles doesn't go negative
-        totalFiles = Math.max(0, totalFiles);
+          // Ensure totalFiles doesn't go negative
+          totalFiles = Math.max(0, totalFiles);
+        }
       }
 
       eventIndex++;
     }
 
     // Get the most recent event stats for this time point (if any)
-    const mostRecentEvent = eventIndex > 0 ? gitEvents[eventIndex - 1] : null;
-    const stats = mostRecentEvent?.stats;
+    const mostRecentEvent = eventIndex > 0 ? sourceEvents[eventIndex - 1] : null;
+    const stats = isDolt ? undefined : (mostRecentEvent as GitTimelineEvent | null)?.stats;
 
     const metricsPoint: CodeMetricsPoint = {
       timestamp: timePoint,
+      source: isDolt ? 'dolt' : 'git',
       cumulativeLinesOfCode: Math.max(0, cumulativeLinesOfCode), // Ensure non-negative
-      totalFiles,
+      totalFiles: isDolt ? bucketChanges : totalFiles,
       commitCount,
-      linesAdded: stats?.linesAdded || 0,
-      linesDeleted: stats?.linesDeleted || 0,
+      linesAdded: isDolt ? bucketAdded : (stats?.linesAdded || 0),
+      linesDeleted: isDolt ? bucketRemoved : (stats?.linesDeleted || 0),
       filesAdded: stats?.filesAdded || stats?.filesCreated || 0,
-      filesModified: stats?.filesModified || 0,
+      filesModified: isDolt ? bucketModified : (stats?.filesModified || 0),
       filesDeleted: stats?.filesDeleted || 0,
     };
 
     metricsPoints.push(metricsPoint);
+    bucketAdded = 0;
+    bucketModified = 0;
+    bucketRemoved = 0;
+    bucketChanges = 0;
   });
 
   // Debug logging for final results

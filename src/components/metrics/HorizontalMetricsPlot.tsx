@@ -77,6 +77,13 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
     return points;
   }, [events]);
 
+  // Series labels per source: git shows lines/files, the Dolt KB history
+  // shows entity changes.
+  const source: 'git' | 'dolt' = metricsPoints.length > 0 ? metricsPoints[0].source : 'git';
+  const sourceLabels = source === 'dolt'
+    ? { linesOfCode: 'Changes', totalFiles: 'Per commit', commitCount: 'Commits' }
+    : { linesOfCode: 'LOC', totalFiles: 'Files', commitCount: 'Commits' };
+
   // Find current position marker index
   const currentMarkerIndex = useMemo(() => {
     if (!startDate || !endDate || metricsPoints.length === 0) return -1;
@@ -370,7 +377,9 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
                 fontSize: `${metricsConfig.typography.header.fontSize}px`,
                 fontWeight: metricsConfig.typography.header.fontWeight
               }}>
-                {metricsPoints[currentMarkerIndex].cumulativeLinesOfCode.toLocaleString()} LOC • {metricsPoints[currentMarkerIndex].totalFiles} Files • {metricsPoints[currentMarkerIndex].commitCount} Commits
+                {source === 'dolt'
+                  ? `${metricsPoints[currentMarkerIndex].cumulativeLinesOfCode.toLocaleString()} entity changes • ${metricsPoints[currentMarkerIndex].commitCount} commits`
+                  : `${metricsPoints[currentMarkerIndex].cumulativeLinesOfCode.toLocaleString()} LOC • ${metricsPoints[currentMarkerIndex].totalFiles} Files • ${metricsPoints[currentMarkerIndex].commitCount} Commits`}
               </span>
             )
           )}
@@ -761,7 +770,9 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
                                 fontSize={metricsConfig.typography.tooltip.content.fontSize}
                                 fontFamily={metricsConfig.typography.axis.fontFamily}
                               >
-                                {d.loc.toLocaleString()} LOC, {d.files} files
+                                {source === 'dolt'
+                                  ? `${d.loc.toLocaleString()} entity changes, ${d.files} this interval`
+                                  : `${d.loc.toLocaleString()} LOC, ${d.files} files`}
                               </text>
                               <text
                                 x={tooltipX}
@@ -771,7 +782,9 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
                                 fontSize={metricsConfig.typography.tooltip.content.fontSize}
                                 fontFamily={metricsConfig.typography.axis.fontFamily}
                               >
-                                +{d.linesAdded} -{d.linesDeleted} lines
+                                {source === 'dolt'
+                                  ? `+${d.linesAdded} ~${d.filesModified} -${d.linesDeleted} ent.`
+                                  : `+${d.linesAdded} -${d.linesDeleted} lines`}
                               </text>
                             </g>
                           );
@@ -869,7 +882,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
               <div className="text-center">
                 <div className="text-gray-400 mb-2 text-xl">📊</div>
                 <div style={{ color: metricsConfig.typography.header.fill }} className="font-medium">No metrics data available</div>
-                <div className="text-xs text-gray-500 mt-1">Waiting for git events...</div>
+                <div className="text-xs text-gray-500 mt-1">{source === 'dolt' ? 'Waiting for KB commits…' : 'Waiting for git events...'}</div>
               </div>
             </div>
           )}
@@ -888,7 +901,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
               height: '16px'
             }}
           >
-            LOC
+            {sourceLabels.linesOfCode}
           </button>
           <button
             onClick={() => toggleMetric('totalFiles')}
@@ -901,7 +914,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
               height: '16px'
             }}
           >
-            Files
+            {sourceLabels.totalFiles}
           </button>
           <button
             onClick={() => toggleMetric('commitCount')}
@@ -914,7 +927,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
               height: '16px'
             }}
           >
-            Commits
+            {sourceLabels.commitCount}
           </button>
         </div>
       </div>
