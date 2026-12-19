@@ -561,20 +561,26 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
   }, [eventsToRender, getEventPosition, selectedCardId, onSelect, handleCardHover, getAnimationProps, wiggleMap, isMarkerDragging, isTimelineHovering, droneMode, hoveredCardId, cardFadeStates, debugInfo, debugMode, isThinnedCards, trackExpensiveOperation]);
 
   // Curved arrows from each observation card to the digest built from it.
-  // Drawn by the regular (non-thinned) instance whenever either end is
-  // rendered: a digest is written up to ~48 h after its observations, so
-  // both ends are rarely in the viewport together. Positions come from the
-  // full event list, so the off-screen end is still placed correctly.
+  // Positions come from the full event list, so the off-screen end is
+  // placed correctly. Links are drawn only while one of their ends is
+  // hovered or selected: with hundreds of always-on arrows the scene
+  // turns into a violet curtain, and hovering a digest (or one of its
+  // source observations) is when the connections are wanted.
+  const linkFocus = hoveredCardId ?? selectedCardId;
   const linkCurves = useMemo(() => {
-    if (isThinnedCards) return [];
+    if (isThinnedCards || !linkFocus) return [];
     const rendered = new Set(eventsToRender.map((e) => e.id));
     const byId = new Map(events.map((e) => [e.id, e]));
     return digestLinks(events)
-      .filter((l) => (rendered.has(l.from) || rendered.has(l.to)) && byId.has(l.from) && byId.has(l.to))
+      .filter(
+        (l) =>
+          (l.from === linkFocus || l.to === linkFocus) &&
+          (rendered.has(l.from) || rendered.has(l.to)) &&
+          byId.has(l.from) && byId.has(l.to),
+      )
       .map((l) => {
         const [fx, fy, fz] = getEventPosition(byId.get(l.from)!);
         const [tx, ty, tz] = getEventPosition(byId.get(l.to)!);
-        // Lift the curve above the cards so it arcs over the axis.
         // Arc height grows with the distance along the axis (capped), so a
         // link spanning hours reads as a curve, not a line along the axis.
         const lift = Math.min(2.5 + Math.abs(tz - fz) * 0.25, 30);
@@ -585,7 +591,7 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
         const dir = new Vector3(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]).normalize();
         return { key: `${l.from}>${l.to}`, start, mid, end, dir };
       });
-  }, [events, eventsToRender, getEventPosition, isThinnedCards]);
+  }, [events, eventsToRender, getEventPosition, isThinnedCards, linkFocus]);
 
   return (
     <group>
