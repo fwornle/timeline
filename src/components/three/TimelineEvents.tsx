@@ -560,13 +560,12 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
     });
   }, [eventsToRender, getEventPosition, selectedCardId, onSelect, handleCardHover, getAnimationProps, wiggleMap, isMarkerDragging, isTimelineHovering, droneMode, hoveredCardId, cardFadeStates, debugInfo, debugMode, isThinnedCards, trackExpensiveOperation]);
 
-  // Curved arrows from each observation card to the digest built from it.
-  // Positions come from the full event list, so the off-screen end is
-  // placed correctly. Links are drawn only while one of their ends is
-  // hovered or selected: with hundreds of always-on arrows the scene
-  // turns into a violet curtain, and hovering a digest (or one of its
-  // source observations) is when the connections are wanted.
-  const linkFocus = hoveredCardId ?? selectedCardId;
+  // Curved arrows from an observation card to the digest built from it,
+  // for the selected card (or, with nothing selected, the hovered one).
+  // Only links whose two cards are both rendered are drawn: a digest
+  // often trails its observations by hours, and a line running off
+  // screen does not show where it goes. The sidebar lists those links.
+  const linkFocus = selectedCardId ?? hoveredCardId;
   const linkCurves = useMemo(() => {
     if (isThinnedCards || !linkFocus) return [];
     const rendered = new Set(eventsToRender.map((e) => e.id));
@@ -575,7 +574,7 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
       .filter(
         (l) =>
           (l.from === linkFocus || l.to === linkFocus) &&
-          (rendered.has(l.from) || rendered.has(l.to)) &&
+          rendered.has(l.from) && rendered.has(l.to) &&
           byId.has(l.from) && byId.has(l.to),
       )
       .map((l) => {

@@ -120,6 +120,45 @@ const SourceObservations: React.FC<{ event: DoltTimelineEvent; digestId: string 
   );
 };
 
+/** The digests built from an observation: the loaded commits that added
+ *  a Digest whose `derivedFrom` names it. */
+const DigestedInto: React.FC<{ observationId: string }> = ({ observationId }) => {
+  const dispatch = useAppDispatch();
+  const events = useAppSelector((s) => s.timeline.events);
+  const digests = useMemo(() => {
+    const out: Array<{ event: DoltTimelineEvent; title: string }> = [];
+    for (const e of events) {
+      if (e.type !== 'dolt') continue;
+      for (const a of e.added) {
+        if (a.ontologyClass === 'Digest' && a.derivedFrom?.includes(observationId)) {
+          out.push({ event: e, title: e.title.replace(/^add: consolidation: 1× putEntity: "/, '').replace(/" \[[^\]]*\]?$/, '') });
+        }
+      }
+    }
+    return out;
+  }, [events, observationId]);
+  return (
+    <div data-testid="digested-into" style={{ marginTop: 10 }}>
+      <div style={{ fontSize: 11, color: C.muted, marginBottom: 4, fontWeight: 600 }}>DIGESTED INTO</div>
+      {digests.length === 0 && (
+        <div style={{ fontSize: 12, color: C.faint }}>No digest in the loaded range yet.</div>
+      )}
+      {digests.map(({ event, title }) => (
+        <button
+          key={event.id}
+          type="button"
+          data-testid="digest-target"
+          onClick={() => dispatch(jumpToEvent(event.id))}
+          style={{ display: 'block', width: '100%', textAlign: 'left', background: 'rgba(192, 132, 252, 0.08)', border: '1px solid rgba(192, 132, 252, 0.35)', borderRadius: 6, padding: '6px 8px', marginBottom: 4, cursor: 'pointer', color: C.text, fontSize: 12 }}
+        >
+          <span style={{ color: '#c084fc' }}>→ </span>{title.slice(0, 90)}
+          <span style={{ color: C.faint }}> · {event.timestamp.toLocaleString()}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
 const EntityCard: React.FC<{ e: DoltCommitEntity; event: DoltTimelineEvent }> = ({ e, event }) => {
   const [open, setOpen] = useState(false);
   const ch = CHANGE[e.change];
@@ -159,6 +198,7 @@ const EntityCard: React.FC<{ e: DoltCommitEntity; event: DoltTimelineEvent }> = 
         </div>
       )}
       {e.ontologyClass === 'Digest' && e.change === 'added' && <SourceObservations event={event} digestId={e.id} />}
+      {e.ontologyClass === 'Observation' && e.change === 'added' && <DigestedInto observationId={e.id} />}
     </div>
   );
 };
