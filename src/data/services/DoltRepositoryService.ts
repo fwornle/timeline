@@ -12,6 +12,7 @@ interface HistoryEventRow {
   entitiesAdded: number;
   entitiesModified: number;
   entitiesRemoved: number;
+  added?: Array<{ id: string; ontologyClass: string | null; derivedFrom?: string[] }>;
 }
 
 interface HistoryEventsResponse {
@@ -78,16 +79,26 @@ export class DoltRepositoryService {
     }
   }
 
-  /** Commits newest-first from obs-api, mapped to timeline events. */
-  async getHistory(opts: { from?: string; to?: string; limit?: number } = {}): Promise<DoltTimelineEvent[]> {
-    const q = new URLSearchParams();
-    if (opts.from) q.set('from', opts.from);
-    if (opts.to) q.set('to', opts.to);
-    q.set('limit', String(opts.limit ?? 500));
-    const body = await this.getJson<HistoryEventsResponse>(`/history/events?${q}`);
-    if (!body.success) throw new TimelineAPIError(body.error ?? 'history request failed');
-    Logger.info(Logger.Categories.DATA, 'Dolt history loaded', { commits: body.data.length });
-    return body.data.map(toEvent);
+  /** Commits newest-first from obs-api, mapped to timeline events. Pages
+   *  through the log (500 per request, the API maximum) until `maxCommits`
+   *  or the end of the range. Defaults to the last 72 hours: a digest is
+   *  written up to ~48 h after its observations, so a shorter window would
+   *  cut most digest→observation links. */
+  async getHistory(opts: { from?: string; to?: string; maxCommits?: number } = {}): Promise<DoltTimelineEvent[]> {
+    const from = opts.from ?? new Date(Date.now() - 72 * 3600 * 1000).toISOString();
+    const max = opts.maxCommits ?? 3000;
+    const page = 500;
+    const rows: HistoryEventRow[] = [];
+    for (let offset = 0; offset < max; offset += page) {
+      const q = new URLSearchParams({ from, limit: String(Math.min(page, max - offset)), offset: String(offset) });
+      if (opts.to) q.set('to', opts.to);
+      const body = await this.getJson<HistoryEventsResponse>(`/history/events?${q}`);
+      if (!body.success) throw new TimelineAPIError(body.error ?? 'history request failed');
+      rows.push(...body.data);
+      if (body.data.length < page) break;
+    }
+    Logger.info(Logger.Categories.DATA, 'Dolt history loaded', { commits: rows.length, from });
+    return rows.map(toEvent);
   }
 
   async getCommit(hash: string): Promise<DoltCommitDetail> {
@@ -114,5 +125,7 @@ export function toEvent(r: HistoryEventRow): DoltTimelineEvent {
       entitiesRemoved: r.entitiesRemoved,
       entitiesTouched: touched,
     },
+    kind: r.added?.[0]?.ontologyClass ?? null,
+    added: r.added ?? [],
   };
 }

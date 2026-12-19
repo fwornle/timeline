@@ -83,6 +83,15 @@ export const colors = {
       accent: 'rgba(110, 231, 183, 1)',          // emerald-300 for highlights
       shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
     },
+    digest: {
+      // KB commits that add a Digest - violet, matching the links from
+      // their source observations
+      background: 'rgba(59, 7, 100, 0.95)',      // purple-950 with opacity
+      header: 'rgba(126, 34, 206, 0.9)',         // purple-700 with opacity
+      text: 'rgba(255, 255, 255, 1)',            // white
+      accent: 'rgba(216, 180, 254, 1)',          // purple-300 for highlights
+      shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
+    },
     spec: {
       // Spec changes - Warm orange/amber theme for contrast
       background: 'rgba(146, 64, 14, 0.95)',     // amber-800 equivalent
@@ -245,6 +254,13 @@ export const threeColors = {
       accent: colorUtils.rgbaToHex(colors.cards.dolt.accent),
       shadow: colorUtils.rgbaToHex(colors.cards.dolt.shadow),
     },
+    digest: {
+      background: colorUtils.rgbaToHex(colors.cards.digest.background),
+      header: colorUtils.rgbaToHex(colors.cards.digest.header),
+      text: colorUtils.rgbaToHex(colors.cards.digest.text),
+      accent: colorUtils.rgbaToHex(colors.cards.digest.accent),
+      shadow: colorUtils.rgbaToHex(colors.cards.digest.shadow),
+    },
     spec: {
       background: colorUtils.rgbaToHex(colors.cards.spec.background),
       header: colorUtils.rgbaToHex(colors.cards.spec.header),
@@ -278,6 +294,11 @@ export const threeOpacities = {
       background: colorUtils.getOpacity(colors.cards.dolt.background),
       header: colorUtils.getOpacity(colors.cards.dolt.header),
       shadow: colorUtils.getOpacity(colors.cards.dolt.shadow),
+    },
+    digest: {
+      background: colorUtils.getOpacity(colors.cards.digest.background),
+      header: colorUtils.getOpacity(colors.cards.digest.header),
+      shadow: colorUtils.getOpacity(colors.cards.digest.shadow),
     },
     spec: {
       background: colorUtils.getOpacity(colors.cards.spec.background),

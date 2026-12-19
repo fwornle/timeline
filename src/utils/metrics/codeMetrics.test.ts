@@ -22,6 +22,8 @@ const dolt = (date: string, added: number, modified: number, removed: number): D
   commitHash: 'a'.repeat(32),
   committer: 'observation',
   stats: { entitiesAdded: added, entitiesModified: modified, entitiesRemoved: removed, entitiesTouched: added + modified + removed },
+  kind: null,
+  added: [],
 });
 
 describe('calculateCodeMetrics', () => {

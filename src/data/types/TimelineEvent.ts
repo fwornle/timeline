@@ -81,6 +81,12 @@ export interface DoltTimelineEvent extends BaseTimelineEvent {
     entitiesRemoved: number;
     entitiesTouched: number;
   };
+  /** What the commit is about, for layout: the first added entity's class
+   *  ('Observation', 'Digest', ...) or null for updates/removals. */
+  kind: string | null;
+  /** Entities this commit added. A Digest lists the observation entity ids
+   *  it was built from (`derivedFrom`). */
+  added: Array<{ id: string; ontologyClass: string | null; derivedFrom?: string[] }>;
 }
 
 export type TimelineEvent = GitTimelineEvent | SpecTimelineEvent | DoltTimelineEvent;

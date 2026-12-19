@@ -928,8 +928,11 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
   };
 
   // Get card colors and dimensions from configuration
-  const cardColors = threeColors.cards[event.type];
-  const cardOpacities = threeOpacities.cards[event.type];
+  // Digest commits get their own palette so they read apart from the
+  // observation cards on the other side of the axis.
+  const palette = event.type === 'dolt' && event.kind === 'Digest' ? 'digest' : event.type;
+  const cardColors = threeColors.cards[palette];
+  const cardOpacities = threeOpacities.cards[palette];
   
   // Calculate text opacity based on current card opacity
   const textOpacity = currentOpacity;
@@ -937,7 +940,11 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
   // Memoize text content to prevent font reprocessing during animations
   const textContent = useMemo(() => {
     return trackExpensiveOperation('textContent', () => {
-    const headerText = event.type === 'git' ? 'GIT COMMIT' : event.type === 'dolt' ? 'KB COMMIT' : 'SPEC CHANGE';
+    const headerText = event.type === 'git'
+      ? 'GIT COMMIT'
+      : event.type === 'dolt'
+        ? event.kind === 'Digest' ? 'DIGEST' : event.kind === 'Observation' ? 'OBSERVATION' : 'KB COMMIT'
+        : 'SPEC CHANGE';
     const mainText = event.title.length > 80 ? event.title.substring(0, 80) + '...' : event.title;
     const typeText = event.type === 'git' || event.type === 'dolt' ? 'Commit' : 'Spec';
     const dateText = event.timestamp.toLocaleDateString();
