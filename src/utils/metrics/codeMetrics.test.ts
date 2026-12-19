@@ -72,6 +72,23 @@ describe('calculateCodeMetrics', () => {
     expect(day2!.commitCount).toBe(3);
   });
 
+  it('buckets a dense single day by the hour, each point containing its hour', () => {
+    const points = calculateCodeMetrics([
+      dolt('2026-12-19T09:10:00Z', 1, 0, 0),
+      dolt('2026-12-19T09:50:00Z', 0, 1, 0),
+      dolt('2026-12-19T11:20:00Z', 2, 0, 0),
+    ]);
+    expect(points.map((p) => p.timestamp.toISOString())).toEqual([
+      '2026-12-19T10:00:00.000Z',
+      '2026-12-19T11:00:00.000Z',
+      '2026-12-19T12:00:00.000Z',
+    ]);
+    expect(points[0].totalFiles).toBe(2);
+    expect(points[1].totalFiles).toBe(0);
+    expect(points[2].totalFiles).toBe(2);
+    expect(points[2].commitCount).toBe(3);
+  });
+
   it('prefers the git series when both sources are present', () => {
     const points = calculateCodeMetrics([git('2026-12-01T10:00:00Z', 10, 0), dolt('2026-12-01T11:00:00Z', 1, 0, 0)]);
     expect(points.every((p) => p.source === 'git')).toBe(true);

@@ -86,7 +86,16 @@ export function calculateCodeMetrics(events: TimelineEvent[]): CodeMetricsPoint[
   });
   const timePoints: Date[] = [];
 
-  if (totalDays <= 90) {
+  if (isDolt && totalDays <= 1) {
+    // KB history is dense: a few hundred commits can land within one day.
+    // Hourly buckets, each point at the *end* of its hour so it contains
+    // that hour's commits (a point at midnight would precede them all).
+    const hourMs = 60 * 60 * 1000;
+    const first = Math.floor(startTime.getTime() / hourMs) * hourMs;
+    for (let t = first + hourMs; t < endTime.getTime() + hourMs; t += hourMs) {
+      timePoints.push(new Date(t));
+    }
+  } else if (totalDays <= 90) {
     // For short periods, ensure one point per day for accurate weekend detection
     // Use UTC dates to avoid timezone/DST issues
     const startDay = new Date(Date.UTC(startTime.getUTCFullYear(), startTime.getUTCMonth(), startTime.getUTCDate()));
