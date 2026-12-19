@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { DoltTimelineEvent } from '../../data/types/TimelineEvent';
 import { parseDescription, observationTitle, type DescriptionBlock } from '../../utils/doltDescription';
 import { DoltRepositoryService, type DoltCommitDetail, type DoltCommitEntity } from '../../data/services/DoltRepositoryService';
+import { useAppDispatch, useAppSelector } from '../../store';
+import { jumpToEvent } from '../../store/intents/uiIntents';
 
 const service = new DoltRepositoryService();
 
@@ -72,7 +74,53 @@ const Pill: React.FC<{ children: React.ReactNode; color?: string }> = ({ childre
   </span>
 );
 
-const EntityCard: React.FC<{ e: DoltCommitEntity }> = ({ e }) => {
+/** A digest's source observations, from the `derivedFrom` ids on the
+ *  commit that added it. Each one in the loaded range is a button that
+ *  jumps to its card; the rest are named as outside the range. */
+const SourceObservations: React.FC<{ event: DoltTimelineEvent; digestId: string }> = ({ event, digestId }) => {
+  const dispatch = useAppDispatch();
+  const events = useAppSelector((s) => s.timeline.events);
+  const sources = event.added.find((a) => a.id === digestId)?.derivedFrom ?? [];
+  const commitOf = useMemo(() => {
+    const m = new Map<string, DoltTimelineEvent>();
+    for (const e of events) {
+      if (e.type !== 'dolt') continue;
+      for (const a of e.added) if (a.ontologyClass === 'Observation') m.set(a.id, e);
+    }
+    return m;
+  }, [events]);
+  if (sources.length === 0) return null;
+  return (
+    <div data-testid="digest-sources" style={{ marginTop: 10 }}>
+      <div style={{ fontSize: 11, color: C.muted, marginBottom: 4, fontWeight: 600 }}>BUILT FROM</div>
+      {sources.map((id) => {
+        const c = commitOf.get(id);
+        if (!c) {
+          return (
+            <div key={id} style={{ fontSize: 12, color: C.faint, marginBottom: 4 }}>
+              Observation {id.slice(0, 8)}… <span style={{ fontStyle: 'italic' }}>(before the loaded range)</span>
+            </div>
+          );
+        }
+        return (
+          <button
+            key={id}
+            type="button"
+            data-testid="digest-source"
+            onClick={() => dispatch(jumpToEvent(c.id))}
+            style={{ display: 'block', width: '100%', textAlign: 'left', background: 'rgba(192, 132, 252, 0.08)', border: '1px solid rgba(192, 132, 252, 0.35)', borderRadius: 6, padding: '6px 8px', marginBottom: 4, cursor: 'pointer', color: C.text, fontSize: 12 }}
+          >
+            <span style={{ color: '#c084fc' }}>→ </span>
+            {c.title.replace(/^add: observation: 1× putEntity: "Intent: /, '').replace(/" \[[^\]]*\]?$/, '').slice(0, 90)}
+            <span style={{ color: C.faint }}> · {c.timestamp.toLocaleString()}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+const EntityCard: React.FC<{ e: DoltCommitEntity; event: DoltTimelineEvent }> = ({ e, event }) => {
   const [open, setOpen] = useState(false);
   const ch = CHANGE[e.change];
   const i = e.info;
@@ -110,6 +158,7 @@ const EntityCard: React.FC<{ e: DoltCommitEntity }> = ({ e }) => {
           ))}
         </div>
       )}
+      {e.ontologyClass === 'Digest' && e.change === 'added' && <SourceObservations event={event} digestId={e.id} />}
     </div>
   );
 };
@@ -180,7 +229,7 @@ const DoltDetailsView: React.FC<{ event: DoltTimelineEvent }> = ({ event }) => {
       {detail && detail.entities.length === 0 && (
         <p style={{ color: C.muted, fontSize: 13 }}>This commit changed no entities (store housekeeping).</p>
       )}
-      {detail?.entities.slice(0, 50).map((e) => <EntityCard key={`${e.change}-${e.id}`} e={e} />)}
+      {detail?.entities.slice(0, 50).map((e) => <EntityCard key={`${e.change}-${e.id}`} e={e} event={event} />)}
       {detail && detail.entities.length > 50 && (
         <p style={{ fontSize: 12, color: C.faint }}>+{detail.entities.length - 50} more entities not shown</p>
       )}
