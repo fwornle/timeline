@@ -167,7 +167,11 @@ const KnowledgeItemView: React.FC<{ event: DoltTimelineEvent }> = ({ event }) =>
       <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
         {event.title}
       </h2>
-      <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>{event.timestamp.toLocaleString()}</div>
+      <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>
+        {event.writtenAt
+          ? <>Work ended {event.timestamp.toLocaleString()} · digest written {event.writtenAt.toLocaleString()}</>
+          : event.timestamp.toLocaleString()}
+      </div>
       {meta && <div style={{ fontSize: 12, color: C.faint, marginBottom: 16 }}>{meta}</div>}
 
       {error && <p style={{ color: C.removed, fontSize: 13 }}>{error}</p>}

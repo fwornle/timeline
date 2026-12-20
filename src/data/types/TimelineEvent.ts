@@ -80,6 +80,9 @@ export interface DoltTimelineEvent extends BaseTimelineEvent {
   /** Item cards: the entity ids this one was built from — an observation's
    *  for a digest, a digest's for an insight. Empty for commits. */
   sources: string[];
+  /** Digests placed at their sources' time: when the digest itself was
+   *  written (its `timestamp` is the latest source observation's). */
+  writtenAt?: Date;
   project?: string | null;
   agent?: string | null;
   quality?: string | null;

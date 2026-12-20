@@ -118,7 +118,7 @@ export class DoltRepositoryService {
     ]);
     const others = commits.filter((c) => !(c.added ?? []).some((a) => a.ontologyClass && ITEM_KINDS.has(a.ontologyClass)));
     Logger.info(Logger.Categories.DATA, 'Dolt history loaded', { items: items.length, commits: others.length });
-    return [...items.map(itemToEvent), ...others.map(toEvent)];
+    return [...placeDigests(items.map(itemToEvent)), ...others.map(toEvent)];
   }
 
   /** KB commits newest-first, 500 per request (the API maximum). */
@@ -187,4 +187,24 @@ export function toEvent(r: HistoryEventRow): DoltTimelineEvent {
       entitiesTouched: touched,
     },
   };
+}
+
+/** A digest is written up to days after the work it summarizes; placed at
+ *  its write time, its source arrows would span far more than a screen.
+ *  Each digest with loaded source observations moves to the latest of
+ *  them (when the work ended); its write time is kept as `writtenAt`. */
+export function placeDigests(events: DoltTimelineEvent[]): DoltTimelineEvent[] {
+  const at = new Map<string, number>();
+  for (const e of events) if (e.kind === 'Observation') at.set(e.id, e.timestamp.getTime());
+  return events.map((e) => {
+    if (e.kind !== 'Digest') return e;
+    let last = -Infinity;
+    for (const s of e.sources) {
+      const t = at.get(s);
+      if (t !== undefined && t > last) last = t;
+    }
+    if (!Number.isFinite(last)) return e;
+    // One second after the last source, so the digest sorts after it.
+    return { ...e, writtenAt: e.timestamp, timestamp: new Date(last + 1000) };
+  });
 }

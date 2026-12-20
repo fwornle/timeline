@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toEvent, itemToEvent, commitTitle } from './DoltRepositoryService';
+import { toEvent, itemToEvent, commitTitle, placeDigests } from './DoltRepositoryService';
 
 const row = {
   commit: 'a'.repeat(32),
@@ -42,5 +42,24 @@ describe('commitTitle', () => {
   it('shortens commit messages and keeps unknown shapes', () => {
     expect(commitTitle('km-core: pending writes before 01a27ded-8c39')).toBe('km-core: pending writes before 01a27ded-8c39');
     expect(commitTitle('update: LSL resolution [01a29240-0dcf]')).toBe('update: LSL resolution');
+  });
+});
+
+describe('placeDigests', () => {
+  const ev = (id: string, kind: 'Observation' | 'Digest', date: string, sources: string[] = []) =>
+    itemToEvent({ id, kind, date, title: id, project: null, agent: null, quality: null, sources });
+  it('moves a digest to just after its latest loaded source and keeps its write time', () => {
+    const [, , d] = placeDigests([
+      ev('o1', 'Observation', '2026-07-01T10:00:00Z'),
+      ev('o2', 'Observation', '2026-07-01T11:00:00Z'),
+      ev('d', 'Digest', '2026-07-05T09:00:00Z', ['o1', 'o2', 'missing']),
+    ]);
+    expect(d.timestamp.toISOString()).toBe('2026-07-01T11:00:01.000Z');
+    expect(d.writtenAt?.toISOString()).toBe('2026-07-05T09:00:00.000Z');
+  });
+  it('leaves a digest without loaded sources at its write time', () => {
+    const [d] = placeDigests([ev('d', 'Digest', '2026-07-05T09:00:00Z', ['missing'])]);
+    expect(d.timestamp.toISOString()).toBe('2026-07-05T09:00:00.000Z');
+    expect(d.writtenAt).toBeUndefined();
   });
 });
