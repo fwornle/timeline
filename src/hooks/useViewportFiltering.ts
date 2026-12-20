@@ -42,12 +42,11 @@ export const useViewportFiltering = (
   });
 
   // Get event Z position using centralized calculation - ALWAYS use full event set for consistency
-  const getEventZPosition = (event: TimelineEvent, allSortedEvents: TimelineEvent[]): number => {
+  const getEventZPosition = (event: TimelineEvent, eventIndex: number, allSortedEvents: TimelineEvent[]): number => {
     if (allSortedEvents.length === 0) return 0;
 
     const minTime = allSortedEvents[0].timestamp.getTime();
     const maxTime = allSortedEvents[allSortedEvents.length - 1].timestamp.getTime();
-    const eventIndex = allSortedEvents.findIndex(e => e.id === event.id);
     
     // CRITICAL: Always use full event count for consistent positioning
     return calculateEventZPositionWithIndex(event, eventIndex, minTime, maxTime, allSortedEvents.length);
@@ -68,13 +67,15 @@ export const useViewportFiltering = (
     const allSortedEvents = [...events].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
     
     // Calculate positions for ALL events using the full sorted list (position invariance)
-    const eventPositions = allSortedEvents.map(event => ({
+    const eventPositions = allSortedEvents.map((event, i) => ({
       event,
-      z: getEventZPosition(event, allSortedEvents)
+      z: getEventZPosition(event, i, allSortedEvents)
     }));
     
-    const minZ = Math.min(...eventPositions.map(ep => ep.z));
-    const maxZ = Math.max(...eventPositions.map(ep => ep.z));
+    // Sorted by time, so z is ascending (spread arguments overflow the
+    // stack at ~100k, and are slow long before that).
+    const minZ = eventPositions[0].z;
+    const maxZ = eventPositions[eventPositions.length - 1].z;
     
     // SIMPLE approach: Calculate visible range, then thin out intelligently if needed
     const distance = camera.position.distanceTo(cameraTarget);

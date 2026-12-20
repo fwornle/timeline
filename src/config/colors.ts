@@ -76,7 +76,7 @@ export const colors = {
       shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
     },
     dolt: {
-      // KB commits (Dolt) - green theme
+      // KB observations - green theme
       background: 'rgba(6, 78, 59, 0.95)',       // emerald-900 with opacity
       header: 'rgba(4, 120, 87, 0.9)',           // emerald-700 with opacity
       text: 'rgba(255, 255, 255, 1)',            // white
@@ -84,12 +84,20 @@ export const colors = {
       shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
     },
     digest: {
-      // KB commits that add a Digest - violet, matching the links from
-      // their source observations
+      // KB digests - violet, matching the links from their source
+      // observations
       background: 'rgba(59, 7, 100, 0.95)',      // purple-950 with opacity
       header: 'rgba(126, 34, 206, 0.9)',         // purple-700 with opacity
       text: 'rgba(255, 255, 255, 1)',            // white
       accent: 'rgba(216, 180, 254, 1)',          // purple-300 for highlights
+      shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
+    },
+    insight: {
+      // KB insights - amber, matching the links from their digests
+      background: 'rgba(120, 53, 15, 0.95)',     // amber-900 with opacity
+      header: 'rgba(180, 83, 9, 0.9)',           // amber-700 with opacity
+      text: 'rgba(255, 255, 255, 1)',            // white
+      accent: 'rgba(252, 211, 77, 1)',           // amber-300 for highlights
       shadow: 'rgba(0, 0, 0, 0.3)',              // black with opacity
     },
     spec: {
@@ -261,6 +269,13 @@ export const threeColors = {
       accent: colorUtils.rgbaToHex(colors.cards.digest.accent),
       shadow: colorUtils.rgbaToHex(colors.cards.digest.shadow),
     },
+    insight: {
+      background: colorUtils.rgbaToHex(colors.cards.insight.background),
+      header: colorUtils.rgbaToHex(colors.cards.insight.header),
+      text: colorUtils.rgbaToHex(colors.cards.insight.text),
+      accent: colorUtils.rgbaToHex(colors.cards.insight.accent),
+      shadow: colorUtils.rgbaToHex(colors.cards.insight.shadow),
+    },
     spec: {
       background: colorUtils.rgbaToHex(colors.cards.spec.background),
       header: colorUtils.rgbaToHex(colors.cards.spec.header),
@@ -299,6 +314,11 @@ export const threeOpacities = {
       background: colorUtils.getOpacity(colors.cards.digest.background),
       header: colorUtils.getOpacity(colors.cards.digest.header),
       shadow: colorUtils.getOpacity(colors.cards.digest.shadow),
+    },
+    insight: {
+      background: colorUtils.getOpacity(colors.cards.insight.background),
+      header: colorUtils.getOpacity(colors.cards.insight.header),
+      shadow: colorUtils.getOpacity(colors.cards.insight.shadow),
     },
     spec: {
       background: colorUtils.getOpacity(colors.cards.spec.background),

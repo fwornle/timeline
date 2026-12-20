@@ -4,6 +4,7 @@ import { GitService } from '../services/GitService';
 import { SpecStoryService } from '../services/SpecStoryService';
 import { DoltRepositoryService } from '../services/DoltRepositoryService';
 import { Logger } from '../../utils/logging/Logger';
+import { setTimelineMaxLength } from '../../utils/timeline/timelineCalculations';
 
 interface DataSourceState {
   isLoading: boolean;
@@ -32,6 +33,10 @@ const API_BASE_URL = 'http://localhost:3030/api/v1';
 /** `?source=dolt` swaps git+spec for the coding KB's Dolt commit history. */
 const isDoltSource = (): boolean =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('source') === 'dolt';
+
+/** Axis length for the KB source: ~20k cards over months (see setTimelineMaxLength). */
+export const DOLT_TIMELINE_LENGTH = 20000;
+if (isDoltSource()) setTimelineMaxLength(DOLT_TIMELINE_LENGTH);
 
 async function fetchDoltAsResult() {
   return { events: await new DoltRepositoryService().getHistory(), mocked: false };

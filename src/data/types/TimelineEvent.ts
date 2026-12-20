@@ -68,25 +68,32 @@ export interface SpecTimelineEvent extends BaseTimelineEvent {
   fullResponseText?: string;
 }
 
-/** One commit of the coding KB's Dolt history (obs-api GET /history/events). */
+/** What a Dolt-source card shows: one knowledge item at its own date, or
+ *  one KB commit that added none of them (housekeeping, insight updates). */
+export type DoltKind = 'Observation' | 'Digest' | 'Insight' | 'Commit';
+
+/** One card of the coding KB view (obs-api GET /history/knowledge and
+ *  GET /history/events). */
 export interface DoltTimelineEvent extends BaseTimelineEvent {
   type: 'dolt';
-  commitHash: string;
-  /** Dolt committer: km-core, observation, consolidation, gap-miner, ... */
-  committer: string;
-  /** Replaces git's lines added/deleted: entity rows per diff type. */
-  stats: {
+  kind: DoltKind;
+  /** Item cards: the entity ids this one was built from — an observation's
+   *  for a digest, a digest's for an insight. Empty for commits. */
+  sources: string[];
+  project?: string | null;
+  agent?: string | null;
+  quality?: string | null;
+  /** Commit cards only. */
+  commitHash?: string;
+  /** Commit cards only: km-core, observation, consolidation, gap-miner, ... */
+  committer?: string;
+  /** Commit cards only: entity rows per diff type. */
+  stats?: {
     entitiesAdded: number;
     entitiesModified: number;
     entitiesRemoved: number;
     entitiesTouched: number;
   };
-  /** What the commit is about, for layout: the first added entity's class
-   *  ('Observation', 'Digest', ...) or null for updates/removals. */
-  kind: string | null;
-  /** Entities this commit added. A Digest lists the observation entity ids
-   *  it was built from (`derivedFrom`). */
-  added: Array<{ id: string; ontologyClass: string | null; derivedFrom?: string[] }>;
 }
 
 export type TimelineEvent = GitTimelineEvent | SpecTimelineEvent | DoltTimelineEvent;

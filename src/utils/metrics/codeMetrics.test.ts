@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateCodeMetrics } from './codeMetrics';
-import type { GitTimelineEvent, DoltTimelineEvent } from '../../data/types/TimelineEvent';
+import type { GitTimelineEvent, DoltTimelineEvent, DoltKind } from '../../data/types/TimelineEvent';
 
 // The metric points are bucketed on local midnight; pin the timezone so
 // the assertions are deterministic.
@@ -14,16 +14,13 @@ const git = (date: string, added: number, deleted: number): GitTimelineEvent => 
   stats: { linesAdded: added, linesDeleted: deleted, filesModified: 0, filesAdded: 0, filesDeleted: 0, linesDelta: added - deleted },
 } as GitTimelineEvent);
 
-const dolt = (date: string, added: number, modified: number, removed: number): DoltTimelineEvent => ({
-  id: `d-${date}`,
+const dolt = (date: string, kind: DoltKind): DoltTimelineEvent => ({
+  id: `d-${date}-${kind}`,
   type: 'dolt',
+  kind,
   timestamp: new Date(date),
-  title: 'kb commit',
-  commitHash: 'a'.repeat(32),
-  committer: 'observation',
-  stats: { entitiesAdded: added, entitiesModified: modified, entitiesRemoved: removed, entitiesTouched: added + modified + removed },
-  kind: null,
-  added: [],
+  title: 'kb item',
+  sources: [],
 });
 
 describe('calculateCodeMetrics', () => {
@@ -46,39 +43,46 @@ describe('calculateCodeMetrics', () => {
     expect(last.cumulativeLinesOfCode).toBe(35);
   });
 
-  it('computes entity-change series for dolt events', () => {
+  it('counts observations, digests and insights per interval for dolt events', () => {
     const points = calculateCodeMetrics([
-      dolt('2026-12-01T10:00:00Z', 2, 1, 0),
-      dolt('2026-12-01T12:00:00Z', 0, 0, 1),
-      dolt('2026-12-02T10:00:00Z', 3, 2, 0),
-      dolt('2026-12-03T09:00:00Z', 0, 0, 0),
+      dolt('2026-12-01T10:00:00Z', 'Observation'),
+      dolt('2026-12-01T11:00:00Z', 'Observation'),
+      dolt('2026-12-01T12:00:00Z', 'Digest'),
+      dolt('2026-12-01T13:00:00Z', 'Commit'),
+      dolt('2026-12-02T10:00:00Z', 'Insight'),
+      dolt('2026-12-03T09:00:00Z', 'Observation'),
     ]);
     expect(points.length).toBe(3);
     for (const p of points) expect(p.source).toBe('dolt');
 
-    // The 12-02 point contains both day-1 commits.
-    const day1 = points.find((p) => p.timestamp.toISOString().startsWith('2026-12-02'));
-    expect(day1).toBeDefined();
-    expect(day1!.commitCount).toBe(2);
-    expect(day1!.cumulativeLinesOfCode).toBe(4);
-    expect(day1!.totalFiles).toBe(4);
-    expect(day1!.linesAdded).toBe(2);
-    expect(day1!.filesModified).toBe(1);
-    expect(day1!.linesDeleted).toBe(1);
+    // The 12-02 point contains the day-1 items.
+    const day1 = points.find((p) => p.timestamp.toISOString().startsWith('2026-12-02'))!;
+    expect([day1.linesAdded, day1.filesModified, day1.linesDeleted]).toEqual([2, 1, 0]);
+    expect(day1.totalFiles).toBe(3);
+    expect(day1.cumulativeLinesOfCode).toBe(3);
+    expect(day1.commitCount).toBe(1); // only commits that add no item count as commits
 
-    // The 12-03 point shows the day-2 commit alone.
-    const day2 = points.find((p) => p.timestamp.toISOString().startsWith('2026-12-03'));
-    expect(day2).toBeDefined();
-    expect(day2!.totalFiles).toBe(5);
-    expect(day2!.cumulativeLinesOfCode).toBe(9);
-    expect(day2!.commitCount).toBe(3);
+    const day2 = points.find((p) => p.timestamp.toISOString().startsWith('2026-12-03'))!;
+    expect([day2.linesAdded, day2.filesModified, day2.linesDeleted]).toEqual([0, 0, 1]);
+    expect(day2.cumulativeLinesOfCode).toBe(4);
+  });
+
+  it('spans months of history in at most ~50 intervals, counting every item', () => {
+    const events: DoltTimelineEvent[] = [];
+    const start = Date.parse('2026-02-23T00:00:00Z');
+    for (let d = 0; d < 300; d++) {
+      for (let k = 0; k < 40; k++) events.push(dolt(new Date(start + d * 86400000 + k * 60000).toISOString(), 'Observation'));
+    }
+    const points = calculateCodeMetrics(events);
+    expect(points.length).toBeLessThanOrEqual(52);
+    expect(points[points.length - 1].cumulativeLinesOfCode).toBe(12000);
   });
 
   it('buckets a dense single day by the hour, each point containing its hour', () => {
     const points = calculateCodeMetrics([
-      dolt('2026-12-19T09:10:00Z', 1, 0, 0),
-      dolt('2026-12-19T09:50:00Z', 0, 1, 0),
-      dolt('2026-12-19T11:20:00Z', 2, 0, 0),
+      dolt('2026-12-19T09:10:00Z', 'Observation'),
+      dolt('2026-12-19T09:50:00Z', 'Digest'),
+      dolt('2026-12-19T11:20:00Z', 'Observation'),
     ]);
     expect(points.map((p) => p.timestamp.toISOString())).toEqual([
       '2026-12-19T10:00:00.000Z',
@@ -87,12 +91,12 @@ describe('calculateCodeMetrics', () => {
     ]);
     expect(points[0].totalFiles).toBe(2);
     expect(points[1].totalFiles).toBe(0);
-    expect(points[2].totalFiles).toBe(2);
-    expect(points[2].commitCount).toBe(3);
+    expect(points[2].totalFiles).toBe(1);
+    expect(points[2].cumulativeLinesOfCode).toBe(3);
   });
 
   it('prefers the git series when both sources are present', () => {
-    const points = calculateCodeMetrics([git('2026-12-01T10:00:00Z', 10, 0), dolt('2026-12-01T11:00:00Z', 1, 0, 0)]);
+    const points = calculateCodeMetrics([git('2026-12-01T10:00:00Z', 10, 0), dolt('2026-12-01T11:00:00Z', 'Observation')]);
     expect(points.every((p) => p.source === 'git')).toBe(true);
   });
 });

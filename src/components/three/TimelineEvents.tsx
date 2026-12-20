@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo, useCallback, memo } from 'react';
-import { doltLaneX, digestLinks } from '../../utils/doltLayout';
+import { doltLaneX, sourceLinks } from '../../utils/doltLayout';
 import { QuadraticBezierLine, Cone } from '@react-three/drei';
 import { TimelineCard } from './TimelineCard';
 import { Vector3, Quaternion } from 'three';
@@ -109,6 +109,10 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
     return [...events].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   }, [events]);
 
+  // Index of each event in sortedEvents: a findIndex per event is O(n²),
+  // which stalls at the ~20k cards of the full KB history.
+  const sortedIndex = useMemo(() => new Map(sortedEvents.map((e, i) => [e.id, i])), [sortedEvents]);
+
   // Memoize time range calculation
   const timeRange = useMemo(() => {
     if (sortedEvents.length === 0) return { minTime: 0, maxTime: 0 };
@@ -134,7 +138,7 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
 
       // If all events have the same timestamp, spread them evenly around center
       if (timeSpan === 0) {
-        const index = sortedEvents.findIndex((e: TimelineEvent) => e.id === event.id);
+        const index = sortedIndex.get(event.id) ?? -1;
         const spacing = 5;
         // Center events around z=0
         const zPos = (index - (sortedEvents.length - 1) / 2) * spacing;
@@ -147,7 +151,7 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
       }
 
       // Use centralized position calculation - ALWAYS use full sorted events for consistency
-      const eventIndex = sortedEvents.findIndex(e => e.id === event.id);
+      const eventIndex = sortedIndex.get(event.id) ?? -1;
       const zPos = calculateEventZPositionWithIndex(event, eventIndex, minTime, maxTime, sortedEvents.length);
 
       // Alternate x positions by sorted index; Dolt observations and
@@ -160,7 +164,7 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
         return [xPos, yPos, zPos];
       });
     };
-  }, [events, timeRange, sortedEvents, trackExpensiveOperation]);
+  }, [events, timeRange, sortedEvents, sortedIndex, trackExpensiveOperation]);
 
   // Track previous 'now' position
   const prevNowRef = useRef(currentPosition);
@@ -560,23 +564,19 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
     });
   }, [eventsToRender, getEventPosition, selectedCardId, onSelect, handleCardHover, getAnimationProps, wiggleMap, isMarkerDragging, isTimelineHovering, droneMode, hoveredCardId, cardFadeStates, debugInfo, debugMode, isThinnedCards, trackExpensiveOperation]);
 
-  // Curved arrows from an observation card to the digest built from it,
-  // for the selected card (or, with nothing selected, the hovered one).
-  // Only links whose two cards are both rendered are drawn: a digest
-  // often trails its observations by hours, and a line running off
-  // screen does not show where it goes. The sidebar lists those links.
+  // Curved arrows into a digest from its observations (violet) and into an
+  // insight from its digests (amber), for the selected card or, with nothing
+  // selected, the hovered one. Only links whose two cards are both rendered
+  // are drawn: a line running off screen does not show where it goes. The
+  // sidebar lists every link.
   const linkFocus = selectedCardId ?? hoveredCardId;
+  const allLinks = useMemo(() => sourceLinks(events), [events]);
   const linkCurves = useMemo(() => {
     if (isThinnedCards || !linkFocus) return [];
     const rendered = new Set(eventsToRender.map((e) => e.id));
     const byId = new Map(events.map((e) => [e.id, e]));
-    return digestLinks(events)
-      .filter(
-        (l) =>
-          (l.from === linkFocus || l.to === linkFocus) &&
-          rendered.has(l.from) && rendered.has(l.to) &&
-          byId.has(l.from) && byId.has(l.to),
-      )
+    return allLinks
+      .filter((l) => (l.from === linkFocus || l.to === linkFocus) && rendered.has(l.from) && rendered.has(l.to))
       .map((l) => {
         const [fx, fy, fz] = getEventPosition(byId.get(l.from)!);
         const [tx, ty, tz] = getEventPosition(byId.get(l.to)!);
@@ -584,26 +584,28 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
         // link spanning hours reads as a curve, not a line along the axis.
         const lift = Math.min(2.5 + Math.abs(tz - fz) * 0.25, 30);
         const mid: [number, number, number] = [(fx + tx) / 2, Math.max(fy, ty) + lift, (fz + tz) / 2];
-        const start: [number, number, number] = [fx + 1.6, fy + 0.6, fz];
-        const end: [number, number, number] = [tx - 1.6, ty + 0.6, tz];
+        const side = Math.sign(tx - fx) || 1;
+        const start: [number, number, number] = [fx + 1.6 * side, fy + 0.6, fz];
+        const end: [number, number, number] = [tx - 1.6 * side, ty + 0.6, tz];
         // Arrowhead orientation: the curve's tangent at the end.
         const dir = new Vector3(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]).normalize();
-        return { key: `${l.from}>${l.to}`, start, mid, end, dir };
+        const color = l.kind === 'Insight' ? '#fbbf24' : '#c084fc';
+        return { key: `${l.from}>${l.to}`, start, mid, end, dir, color };
       });
-  }, [events, eventsToRender, getEventPosition, isThinnedCards, linkFocus]);
+  }, [allLinks, events, eventsToRender, getEventPosition, isThinnedCards, linkFocus]);
 
   return (
     <group>
       {renderedCards}
       {linkCurves.map((c) => (
         <group key={c.key}>
-          <QuadraticBezierLine start={c.start} mid={c.mid} end={c.end} color="#c084fc" lineWidth={1.2} transparent opacity={0.55} />
+          <QuadraticBezierLine start={c.start} mid={c.mid} end={c.end} color={c.color} lineWidth={1.2} transparent opacity={0.55} />
           <Cone
             args={[0.12, 0.35, 8]}
             position={c.end}
             quaternion={new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), c.dir)}
           >
-            <meshBasicMaterial color="#c084fc" transparent opacity={0.9} />
+            <meshBasicMaterial color={c.color} transparent opacity={0.9} />
           </Cone>
         </group>
       ))}
