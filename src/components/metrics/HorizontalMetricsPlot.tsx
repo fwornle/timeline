@@ -81,7 +81,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
   // shows entity changes.
   const source: 'git' | 'dolt' = metricsPoints.length > 0 ? metricsPoints[0].source : 'git';
   const sourceLabels = source === 'dolt'
-    ? { linesOfCode: 'Changes', totalFiles: 'Per commit', commitCount: 'Commits' }
+    ? { linesOfCode: 'Knowledge', totalFiles: 'Per interval', commitCount: 'Other commits' }
     : { linesOfCode: 'LOC', totalFiles: 'Files', commitCount: 'Commits' };
 
   // Find current position marker index
@@ -378,7 +378,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
                 fontWeight: metricsConfig.typography.header.fontWeight
               }}>
                 {source === 'dolt'
-                  ? `${metricsPoints[currentMarkerIndex].cumulativeLinesOfCode.toLocaleString()} entity changes • ${metricsPoints[currentMarkerIndex].commitCount} commits`
+                  ? `${metricsPoints[currentMarkerIndex].cumulativeLinesOfCode.toLocaleString()} observations, digests & insights • ${metricsPoints[currentMarkerIndex].commitCount} other KB commits`
                   : `${metricsPoints[currentMarkerIndex].cumulativeLinesOfCode.toLocaleString()} LOC • ${metricsPoints[currentMarkerIndex].totalFiles} Files • ${metricsPoints[currentMarkerIndex].commitCount} Commits`}
               </span>
             )
@@ -771,7 +771,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
                                 fontFamily={metricsConfig.typography.axis.fontFamily}
                               >
                                 {source === 'dolt'
-                                  ? `${d.loc.toLocaleString()} entity changes, ${d.files} this interval`
+                                  ? `${d.loc.toLocaleString()} items so far, ${d.files} this interval`
                                   : `${d.loc.toLocaleString()} LOC, ${d.files} files`}
                               </text>
                               <text
@@ -783,7 +783,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
                                 fontFamily={metricsConfig.typography.axis.fontFamily}
                               >
                                 {source === 'dolt'
-                                  ? `+${d.linesAdded} ~${d.filesModified} -${d.linesDeleted} ent.`
+                                  ? `${d.linesAdded} obs · ${d.filesModified} digests · ${d.linesDeleted} insights`
                                   : `+${d.linesAdded} -${d.linesDeleted} lines`}
                               </text>
                             </g>
@@ -882,7 +882,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
               <div className="text-center">
                 <div className="text-gray-400 mb-2 text-xl">📊</div>
                 <div style={{ color: metricsConfig.typography.header.fill }} className="font-medium">No metrics data available</div>
-                <div className="text-xs text-gray-500 mt-1">{source === 'dolt' ? 'Waiting for KB commits…' : 'Waiting for git events...'}</div>
+                <div className="text-xs text-gray-500 mt-1">{source === 'dolt' ? 'Waiting for the knowledge base…' : 'Waiting for git events...'}</div>
               </div>
             </div>
           )}

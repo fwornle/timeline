@@ -7,11 +7,12 @@ import { positionToDate } from '../timeline/timelineCalculations';
 
 export interface CodeMetricsPoint {
   timestamp: Date;
-  /** Which event source produced this series: git line/file stats or Dolt
-   *  entity stats. In the dolt case `cumulativeLinesOfCode` holds cumulative
-   *  entity changes, `totalFiles` the per-interval changes, and
-   *  `linesAdded`/`filesModified`/`linesDeleted` the interval's
-   *  entities added / modified / removed. */
+  /** Which event source produced this series: git line/file stats or the
+   *  KB. In the dolt case `cumulativeLinesOfCode` holds the cumulative
+   *  knowledge items (observations + digests + insights), `totalFiles` the
+   *  items in this interval, `commitCount` the cumulative KB commits that
+   *  add none of them, and `linesAdded`/`filesModified`/`linesDeleted` the
+   *  interval's observations / digests / insights. */
   source: 'git' | 'dolt';
   cumulativeLinesOfCode: number;
   totalFiles: number;
@@ -143,18 +144,19 @@ export function calculateCodeMetrics(events: TimelineEvent[]): CodeMetricsPoint[
       const event = sourceEvents[eventIndex];
 
       // Update cumulative metrics
-      commitCount++;
       if (isDolt) {
-        const stats = (event as DoltTimelineEvent).stats;
-        const added = stats.entitiesAdded || 0;
-        const modified = stats.entitiesModified || 0;
-        const removed = stats.entitiesRemoved || 0;
-        bucketAdded += added;
-        bucketModified += modified;
-        bucketRemoved += removed;
-        bucketChanges += added + modified + removed;
-        cumulativeLinesOfCode += added + modified + removed;
+        const kind = (event as DoltTimelineEvent).kind;
+        if (kind === 'Commit') {
+          commitCount++;
+        } else {
+          if (kind === 'Observation') bucketAdded++;
+          else if (kind === 'Digest') bucketModified++;
+          else bucketRemoved++;
+          bucketChanges++;
+          cumulativeLinesOfCode++;
+        }
       } else {
+        commitCount++;
         const stats = (event as GitTimelineEvent).stats;
         if (stats) {
           // Update lines of code (cumulative)

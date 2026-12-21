@@ -16,11 +16,19 @@ export const TIMELINE_CONSTANTS = {
  * Calculate the actual timeline length based on number of events
  * This is the core function that all timeline calculations depend on
  */
+/** Cap on the axis length. The KB source (`?source=dolt`, ~20k cards over
+ *  months) raises it: at 500 units a day of work would be ~2 units long and
+ *  its cards would stack. */
+let maxLength: number = TIMELINE_CONSTANTS.MAX_LENGTH;
+export const setTimelineMaxLength = (length: number): void => {
+  maxLength = Math.max(length, TIMELINE_CONSTANTS.MIN_LENGTH);
+};
+
 export const calculateTimelineLength = (eventCount: number): number => {
   const desiredLength = eventCount * TIMELINE_CONSTANTS.MIN_SPACING;
   return Math.min(
     Math.max(desiredLength, TIMELINE_CONSTANTS.MIN_LENGTH),
-    TIMELINE_CONSTANTS.MAX_LENGTH
+    maxLength
   );
 };
 

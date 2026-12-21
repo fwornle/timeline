@@ -928,9 +928,14 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
   };
 
   // Get card colors and dimensions from configuration
-  // Digest commits get their own palette so they read apart from the
-  // observation cards on the other side of the axis.
-  const palette = event.type === 'dolt' && event.kind === 'Digest' ? 'digest' : event.type;
+  // KB cards: observations green, digests violet, insights amber, and every
+  // other KB commit blue (the commit palette).
+  const palette = event.type !== 'dolt'
+    ? event.type
+    : event.kind === 'Observation' ? 'dolt'
+    : event.kind === 'Digest' ? 'digest'
+    : event.kind === 'Insight' ? 'insight'
+    : 'git';
   const cardColors = threeColors.cards[palette];
   const cardOpacities = threeOpacities.cards[palette];
   
@@ -943,10 +948,10 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
     const headerText = event.type === 'git'
       ? 'GIT COMMIT'
       : event.type === 'dolt'
-        ? event.kind === 'Digest' ? 'DIGEST' : event.kind === 'Observation' ? 'OBSERVATION' : 'KB COMMIT'
+        ? event.kind === 'Commit' ? 'KB COMMIT' : event.kind.toUpperCase()
         : 'SPEC CHANGE';
     const mainText = event.title.length > 80 ? event.title.substring(0, 80) + '...' : event.title;
-    const typeText = event.type === 'git' || event.type === 'dolt' ? 'Commit' : 'Spec';
+    const typeText = event.type === 'dolt' ? (event.kind === 'Commit' ? 'Commit' : event.kind) : event.type === 'git' ? 'Commit' : 'Spec';
     const dateText = event.timestamp.toLocaleDateString();
 
     let statsLine1 = '';
@@ -957,8 +962,19 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
       statsLine1 = `Files: +${gitEvent.stats?.filesAdded ?? gitEvent.stats?.filesCreated ?? 0} ~${gitEvent.stats?.filesModified ?? 0} -${gitEvent.stats?.filesDeleted ?? 0}`;
       statsLine2 = `Lines: +${gitEvent.stats?.linesAdded ?? 0} -${gitEvent.stats?.linesDeleted ?? 0}`;
     } else if (event.type === 'dolt') {
-      statsLine1 = `Entities: +${event.stats.entitiesAdded} ~${event.stats.entitiesModified} -${event.stats.entitiesRemoved}`;
-      statsLine2 = `By: ${event.committer}`;
+      if (event.kind === 'Commit') {
+        const st = event.stats;
+        statsLine1 = st ? `Entities: +${st.entitiesAdded} ~${st.entitiesModified} -${st.entitiesRemoved}` : '';
+        statsLine2 = `By: ${event.committer ?? 'km-core'}`;
+      } else {
+        statsLine1 = [event.project, event.agent].filter(Boolean).join(' · ');
+        const n = event.sources.length;
+        statsLine2 = event.kind === 'Digest'
+          ? `From ${n} observation${n === 1 ? '' : 's'}`
+          : event.kind === 'Insight'
+            ? `From ${n} digest${n === 1 ? '' : 's'}`
+            : event.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
     } else {
       const specEvent = event as SpecTimelineEvent;
       statsLine1 = `Prompts: ${specEvent.stats?.promptCount ?? 0} | Tools: ${specEvent.stats?.toolInvocations ?? 0}`;

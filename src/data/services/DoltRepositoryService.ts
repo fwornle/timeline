@@ -1,9 +1,9 @@
-import type { DoltTimelineEvent } from '../types/TimelineEvent';
+import type { DoltKind, DoltTimelineEvent } from '../types/TimelineEvent';
 import { Logger } from '../../utils/logging/Logger';
 import { TimelineAPIError, ServerError, NetworkError } from '../../utils/api/errors';
 
 /** One row of obs-api GET /history/events. */
-interface HistoryEventRow {
+export interface HistoryEventRow {
   commit: string;
   committer: string;
   email: string;
@@ -15,10 +15,34 @@ interface HistoryEventRow {
   added?: Array<{ id: string; ontologyClass: string | null; derivedFrom?: string[] }>;
 }
 
-interface HistoryEventsResponse {
+/** One row of obs-api GET /history/knowledge. */
+export interface KnowledgeItemRow {
+  id: string;
+  kind: 'Observation' | 'Digest' | 'Insight';
+  date: string;
+  title: string;
+  project: string | null;
+  agent: string | null;
+  quality: string | null;
+  sources: string[];
+}
+
+interface Envelope<T> {
   success: boolean;
-  data: HistoryEventRow[];
+  data: T;
   error?: string;
+}
+
+/** Sanitized metadata of an entity (obs-api never sends raw messages). */
+export interface DoltEntityInfo {
+  agent?: string;
+  project?: string;
+  theme?: string;
+  quality?: string;
+  date?: string;
+  filesTouched?: string[];
+  sourceCount?: number;
+  observationIds?: string[];
 }
 
 /** One entity row of obs-api GET /history/commit/:hash. */
@@ -28,16 +52,7 @@ export interface DoltCommitEntity {
   change: 'added' | 'modified' | 'removed';
   ontologyClass: string | null;
   description: string | null;
-  info: {
-    agent?: string;
-    project?: string;
-    theme?: string;
-    quality?: string;
-    date?: string;
-    filesTouched?: string[];
-    sourceCount?: number;
-    observationIds?: string[];
-  };
+  info: DoltEntityInfo;
 }
 
 export interface DoltCommitDetail {
@@ -51,14 +66,24 @@ export interface DoltCommitDetail {
   recordsChanged: number;
 }
 
+/** obs-api GET /history/entity/:id. */
+export interface KnowledgeItemDetail extends KnowledgeItemRow {
+  description: string | null;
+  info: DoltEntityInfo;
+  usedBy: Array<{ id: string; kind: string; title: string; date: string }>;
+}
+
+const ITEM_KINDS = new Set(['Observation', 'Digest', 'Insight']);
+
 /**
- * The Dolt counterpart of GitRepositoryService: a commit of the coding KB
- * becomes a timeline event. The data comes from obs-api (/history/*), never
- * from the database itself. `baseUrl` is '' when the page's own origin
+ * The coding KB as timeline events, from obs-api (/history/*), never from
+ * the database itself. Every observation, digest and insight is a card at
+ * its own date; KB commits that add none of them (updates, housekeeping)
+ * are cards of their own. `baseUrl` is '' when the page's own origin
  * proxies /history to obs-api (vite.config.ts).
  */
 export class DoltRepositoryService {
-  constructor(private readonly baseUrl: string = '', private readonly timeoutMs = 15000) {}
+  constructor(private readonly baseUrl: string = '', private readonly timeoutMs = 60000) {}
 
   private async getJson<T>(path: string): Promise<T> {
     const controller = new AbortController();
@@ -67,7 +92,9 @@ export class DoltRepositoryService {
       const res = await fetch(`${this.baseUrl}${path}`, { signal: controller.signal });
       if (res.status >= 500) throw new ServerError(`obs-api ${path}: ${res.status}`);
       if (!res.ok) throw new TimelineAPIError(`obs-api ${path}: ${res.status}`);
-      return (await res.json()) as T;
+      const body = (await res.json()) as Envelope<T>;
+      if (!body.success) throw new TimelineAPIError(body.error ?? `obs-api ${path} failed`);
+      return body.data;
     } catch (error) {
       if (error instanceof TimelineAPIError) throw error;
       if (error instanceof Error && error.name === 'AbortError') {
@@ -79,44 +106,78 @@ export class DoltRepositoryService {
     }
   }
 
-  /** Commits newest-first from obs-api, mapped to timeline events. Pages
-   *  through the log (500 per request, the API maximum) until `maxCommits`
-   *  or the end of the range. Defaults to the last 72 hours: a digest is
-   *  written up to ~48 h after its observations, so a shorter window would
-   *  cut most digest→observation links. */
+  /** Every observation, digest and insight, plus the KB commits that add
+   *  none of them. The whole history is ~20k items (a few MB). */
   async getHistory(opts: { from?: string; to?: string; maxCommits?: number } = {}): Promise<DoltTimelineEvent[]> {
-    const from = opts.from ?? new Date(Date.now() - 72 * 3600 * 1000).toISOString();
-    const max = opts.maxCommits ?? 3000;
+    const q = new URLSearchParams();
+    if (opts.from) q.set('from', opts.from);
+    if (opts.to) q.set('to', opts.to);
+    const [items, commits] = await Promise.all([
+      this.getJson<KnowledgeItemRow[]>(`/history/knowledge?${q}`),
+      this.getCommits(opts),
+    ]);
+    const others = commits.filter((c) => !(c.added ?? []).some((a) => a.ontologyClass && ITEM_KINDS.has(a.ontologyClass)));
+    Logger.info(Logger.Categories.DATA, 'Dolt history loaded', { items: items.length, commits: others.length });
+    return [...placeDigests(items.map(itemToEvent)), ...others.map(toEvent)];
+  }
+
+  /** KB commits newest-first, 500 per request (the API maximum). */
+  private async getCommits(opts: { from?: string; to?: string; maxCommits?: number }): Promise<HistoryEventRow[]> {
+    const max = opts.maxCommits ?? 5000;
     const page = 500;
     const rows: HistoryEventRow[] = [];
     for (let offset = 0; offset < max; offset += page) {
-      const q = new URLSearchParams({ from, limit: String(Math.min(page, max - offset)), offset: String(offset) });
+      const q = new URLSearchParams({ limit: String(Math.min(page, max - offset)), offset: String(offset) });
+      if (opts.from) q.set('from', opts.from);
       if (opts.to) q.set('to', opts.to);
-      const body = await this.getJson<HistoryEventsResponse>(`/history/events?${q}`);
-      if (!body.success) throw new TimelineAPIError(body.error ?? 'history request failed');
-      rows.push(...body.data);
-      if (body.data.length < page) break;
+      const data = await this.getJson<HistoryEventRow[]>(`/history/events?${q}`);
+      rows.push(...data);
+      if (data.length < page) break;
     }
-    Logger.info(Logger.Categories.DATA, 'Dolt history loaded', { commits: rows.length, from });
-    return rows.map(toEvent);
+    return rows;
   }
 
   async getCommit(hash: string): Promise<DoltCommitDetail> {
-    const body = await this.getJson<{ success: boolean; data: DoltCommitDetail; error?: string }>(
-      `/history/commit/${encodeURIComponent(hash)}`,
-    );
-    if (!body.success) throw new TimelineAPIError(body.error ?? 'commit request failed');
-    return body.data;
+    return this.getJson<DoltCommitDetail>(`/history/commit/${encodeURIComponent(hash)}`);
+  }
+
+  async getItem(id: string): Promise<KnowledgeItemDetail> {
+    return this.getJson<KnowledgeItemDetail>(`/history/entity/${encodeURIComponent(id)}`);
   }
 }
 
+/** A knowledge item → a card at the item's own date. */
+export function itemToEvent(r: KnowledgeItemRow): DoltTimelineEvent {
+  return {
+    id: r.id,
+    type: 'dolt',
+    kind: r.kind,
+    timestamp: new Date(r.date),
+    title: r.title,
+    sources: r.sources ?? [],
+    project: r.project,
+    agent: r.agent,
+    quality: r.quality,
+  };
+}
+
+/** "update: consolidation: 1× mergeAttributes [01a2…]" → "consolidation: mergeAttributes". */
+export function commitTitle(message: string): string {
+  const m = /^(?:\w+:\s*)?([\w-]+):\s*(?:\d+×\s*)?([^[\n]+?)\s*(?:\[[^\]]*\]?)?$/.exec(message.trim());
+  return m ? `${m[1]}: ${m[2]}`.slice(0, 120) : message.slice(0, 120);
+}
+
+/** A KB commit → a card at the commit date. */
 export function toEvent(r: HistoryEventRow): DoltTimelineEvent {
   const touched = r.entitiesAdded + r.entitiesModified + r.entitiesRemoved;
   return {
     id: r.commit,
     type: 'dolt',
+    kind: 'Commit' as DoltKind,
     timestamp: new Date(r.date),
-    title: r.message,
+    title: commitTitle(r.message),
+    description: r.message,
+    sources: [],
     commitHash: r.commit,
     committer: r.committer,
     stats: {
@@ -125,7 +186,25 @@ export function toEvent(r: HistoryEventRow): DoltTimelineEvent {
       entitiesRemoved: r.entitiesRemoved,
       entitiesTouched: touched,
     },
-    kind: r.added?.[0]?.ontologyClass ?? null,
-    added: r.added ?? [],
   };
+}
+
+/** A digest is written up to days after the work it summarizes; placed at
+ *  its write time, its source arrows would span far more than a screen.
+ *  Each digest with loaded source observations moves to the latest of
+ *  them (when the work ended); its write time is kept as `writtenAt`. */
+export function placeDigests(events: DoltTimelineEvent[]): DoltTimelineEvent[] {
+  const at = new Map<string, number>();
+  for (const e of events) if (e.kind === 'Observation') at.set(e.id, e.timestamp.getTime());
+  return events.map((e) => {
+    if (e.kind !== 'Digest') return e;
+    let last = -Infinity;
+    for (const s of e.sources) {
+      const t = at.get(s);
+      if (t !== undefined && t > last) last = t;
+    }
+    if (!Number.isFinite(last)) return e;
+    // One second after the last source, so the digest sorts after it.
+    return { ...e, writtenAt: e.timestamp, timestamp: new Date(last + 1000) };
+  });
 }
