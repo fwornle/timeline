@@ -32,6 +32,7 @@ import {
   resetTimelineToStart
 } from '../store/intents/uiIntents';
 import { purgeAndReloadTimeline } from '../store/intents/timelineIntents';
+import { updatePreferences } from '../store/slices/preferencesSlice';
 import type { CameraState } from '../components/three/TimelineCamera';
 import { Vector3 } from 'three';
 
@@ -102,6 +103,18 @@ const MainLayoutRedux: React.FC<MainLayoutProps> = ({ children }) => {
       dispatch(setIsInitializing(false));
     }
   }, [dispatch, preferences]);
+
+  // `?theme=light|dark|system` (the coding dashboard's Timeline link passes
+  // its own theme): adopt it as the saved setting, then drop it from the URL
+  // so the top bar's theme button stays in charge.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const theme = url.searchParams.get('theme');
+    if (theme !== 'light' && theme !== 'dark' && theme !== 'system') return;
+    dispatch(updatePreferences({ theme }));
+    url.searchParams.delete('theme');
+    window.history.replaceState(null, '', url.toString());
+  }, [dispatch]);
 
   // Timeline reset event listener
   useEffect(() => {
