@@ -342,9 +342,9 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
       className={`${className}`}
       style={{
         height: `${actualHeight}px`,
-        backgroundColor: 'rgba(15, 23, 42, 0.98)',
+        backgroundColor: 'var(--color-surface-light)',
         backdropFilter: 'blur(12px)',
-        borderBottom: isExpanded ? '1px solid rgba(71, 85, 105, 0.4)' : 'none',
+        borderBottom: isExpanded ? '1px solid var(--color-border-light)' : 'none',
         transform: isExpanded ? 'translateY(0)' : `translateY(-${actualHeight - metricsConfig.layout.compactHeight}px)`,
         transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         zIndex: 1000,
@@ -357,7 +357,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
         className="px-4 py-2 flex items-center justify-between"
         style={{
           height: `${metricsConfig.layout.headerHeight}px`,
-          borderBottom: isExpanded ? '1px solid rgba(71, 85, 105, 0.2)' : 'none',
+          borderBottom: isExpanded ? '1px solid var(--color-border-light)' : 'none',
         }}
       >
         <div className="flex items-center gap-3">

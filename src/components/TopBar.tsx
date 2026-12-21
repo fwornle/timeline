@@ -57,7 +57,7 @@ const TopBar: React.FC<TopBarProps> = ({
         className="w-100 px-0 mx-0 shadow-sm"
         style={{
           minHeight: '64px',
-          backgroundColor: 'var(--color-primary-800)',
+          backgroundColor: 'var(--color-surface-elevated-light)',
           borderBottom: '1px solid var(--color-border-light)'
         }}
       >
@@ -67,7 +67,7 @@ const TopBar: React.FC<TopBarProps> = ({
             <span
               className="d-none d-sm-inline fw-semibold"
               style={{
-                color: 'var(--color-primary-50)',
+                color: 'var(--color-text-primary-light)',
                 fontSize: '1.25rem',
                 letterSpacing: '-0.025em'
               }}
@@ -104,7 +104,7 @@ const TopBar: React.FC<TopBarProps> = ({
                 <span
                   className="d-none d-md-inline"
                   style={{
-                    color: 'var(--color-primary-200)',
+                    color: 'var(--color-text-secondary-light)',
                     fontSize: '0.875rem',
                     fontFamily: 'monospace'
                   }}
@@ -125,14 +125,14 @@ const TopBar: React.FC<TopBarProps> = ({
                     style={{
                       backgroundColor: isReloadingSoft ? colors.ui.reload.soft : 'transparent',
                       border: '1px solid var(--color-primary-400)',
-                      color: 'var(--color-primary-100)',
+                      color: 'var(--color-text-secondary-light)',
                       borderRadius: '6px',
                       padding: '0.375rem 0.75rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
                       if (!isReloadingSoft) {
-                        e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
+                        e.currentTarget.style.backgroundColor = 'var(--color-border-light)';
                         e.currentTarget.style.borderColor = 'var(--color-primary-300)';
                       }
                       setShowSoftTooltip(true);
@@ -224,13 +224,13 @@ const TopBar: React.FC<TopBarProps> = ({
                   style={{
                     backgroundColor: 'transparent',
                     border: '1px solid var(--color-primary-400)',
-                    color: 'var(--color-primary-100)',
+                    color: 'var(--color-text-secondary-light)',
                     borderRadius: '6px',
                     padding: '0.375rem 0.75rem',
                     transition: 'all 0.2s ease'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
+                    e.currentTarget.style.backgroundColor = 'var(--color-border-light)';
                     e.currentTarget.style.borderColor = 'var(--color-primary-300)';
                   }}
                   onMouseLeave={(e) => {
@@ -252,13 +252,13 @@ const TopBar: React.FC<TopBarProps> = ({
                 style={{
                   backgroundColor: 'transparent',
                   border: '1px solid var(--color-primary-400)',
-                  color: 'var(--color-primary-100)',
+                  color: 'var(--color-text-secondary-light)',
                   borderRadius: '6px',
                   padding: '0.375rem 0.75rem',
                   transition: 'all 0.2s ease'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
+                  e.currentTarget.style.backgroundColor = 'var(--color-border-light)';
                   e.currentTarget.style.borderColor = 'var(--color-primary-300)';
                 }}
                 onMouseLeave={(e) => {
@@ -280,13 +280,13 @@ const TopBar: React.FC<TopBarProps> = ({
                 style={{
                   backgroundColor: 'transparent',
                   border: '1px solid var(--color-primary-400)',
-                  color: 'var(--color-primary-100)',
+                  color: 'var(--color-text-secondary-light)',
                   borderRadius: '6px',
                   padding: '0.375rem 0.75rem',
                   transition: 'all 0.2s ease'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
+                  e.currentTarget.style.backgroundColor = 'var(--color-border-light)';
                   e.currentTarget.style.borderColor = 'var(--color-primary-300)';
                 }}
                 onMouseLeave={(e) => {

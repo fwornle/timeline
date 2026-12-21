@@ -8,11 +8,13 @@ import { jumpToEvent } from '../../store/intents/uiIntents';
 const service = new DoltRepositoryService();
 
 const C = {
-  text: '#e2e8f0',
-  muted: '#94a3b8',
-  faint: '#64748b',
-  border: 'rgba(71, 85, 105, 0.5)',
-  panel: 'rgba(30, 41, 59, 0.7)',
+  // Theme tokens from index.css: they flip with body.theme-dark.
+  strong: 'var(--color-text-primary-light)',
+  text: 'var(--color-text-primary-light)',
+  muted: 'var(--color-text-muted-light)',
+  faint: 'var(--color-primary-500)',
+  border: 'var(--color-border-light)',
+  panel: 'var(--color-surface-elevated-light)',
   added: '#34d399',
   modified: '#fbbf24',
   removed: '#f87171',
@@ -44,7 +46,7 @@ const KIND_COLOR: Record<string, string> = {
 function inline(text: string): React.ReactNode[] {
   return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) => {
     if (part.startsWith('`')) {
-      return <code key={i} style={{ background: 'rgba(15,23,42,0.8)', padding: '1px 5px', borderRadius: 4, fontSize: '0.85em', wordBreak: 'break-all' }}>{part.slice(1, -1)}</code>;
+      return <code key={i} style={{ background: 'var(--color-code-bg-light)', padding: '1px 5px', borderRadius: 4, fontSize: '0.85em', wordBreak: 'break-all' }}>{part.slice(1, -1)}</code>;
     }
     if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
     return <React.Fragment key={i}>{part}</React.Fragment>;
@@ -59,12 +61,12 @@ const Description: React.FC<{ text: string }> = ({ text }) => {
         if (b.kind === 'field') {
           return (
             <p key={i} style={{ margin: '0 0 10px' }}>
-              <strong style={{ color: '#fff' }}>{b.label}:</strong> {inline(b.text)}
+              <strong style={{ color: C.strong }}>{b.label}:</strong> {inline(b.text)}
             </p>
           );
         }
         if (b.kind === 'heading') {
-          return <h5 key={i} style={{ margin: '14px 0 6px', fontSize: 13, fontWeight: 700, color: '#fff' }}>{b.text}</h5>;
+          return <h5 key={i} style={{ margin: '14px 0 6px', fontSize: 13, fontWeight: 700, color: C.strong }}>{b.text}</h5>;
         }
         if (b.kind === 'bullet') {
           return <div key={i} style={{ margin: '0 0 4px', paddingLeft: 16, textIndent: -12 }}>• {inline(b.text)}</div>;
@@ -164,7 +166,7 @@ const KnowledgeItemView: React.FC<{ event: DoltTimelineEvent }> = ({ event }) =>
       <div style={{ fontSize: 11, letterSpacing: 1, color, fontWeight: 700, marginBottom: 6 }}>
         KNOWLEDGE BASE · {event.kind.toUpperCase()}
       </div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: C.strong, margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
         {event.title}
       </h2>
       <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>
@@ -227,7 +229,7 @@ const EntityCard: React.FC<{ e: DoltCommitEntity }> = ({ e }) => {
         {i.quality && <Pill>quality: {i.quality}</Pill>}
       </div>
       {e.ontologyClass !== 'Observation' && (
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#fff', marginBottom: 4, wordBreak: 'break-word' }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: C.strong, marginBottom: 4, wordBreak: 'break-word' }}>
           {titleOf(e) ?? 'Untitled entity'}
         </div>
       )}
@@ -306,7 +308,7 @@ const CommitView: React.FC<{ event: DoltTimelineEvent }> = ({ event }) => {
       <div style={{ fontSize: 11, letterSpacing: 1, color: C.muted, fontWeight: 700, marginBottom: 6 }}>
         KNOWLEDGE BASE · {what.toUpperCase()}
       </div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: C.strong, margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
         {headline(event, detail)}
       </h2>
       <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>

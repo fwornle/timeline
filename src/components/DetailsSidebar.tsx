@@ -86,9 +86,9 @@ const DetailsSidebar: React.FC = () => {
     if (!selectedEventForDetails) {
       return (
         <div className="p-8 text-center">
-          <div className="bg-slate-800 rounded-lg p-8 shadow-lg">
-            <h2 className="text-xl font-semibold text-white mb-2">No Event Selected</h2>
-            <p className="text-gray-400">Click on a timeline event to view details</p>
+          <div className="rounded-lg p-8 shadow-lg" style={{ backgroundColor: 'var(--color-surface-elevated-light)' }}>
+            <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-text-primary-light)' }}>No Event Selected</h2>
+            <p style={{ color: 'var(--color-text-muted-light)' }}>Click on a timeline event to view details</p>
           </div>
         </div>
       );
@@ -114,9 +114,9 @@ const DetailsSidebar: React.FC = () => {
       default:
         return (
           <div className="p-8 text-center">
-            <div className="bg-slate-800 rounded-lg p-8 shadow-lg">
-              <h2 className="text-xl font-semibold text-white mb-2">Unknown Event Type</h2>
-              <p className="text-gray-400">Event type: {(selectedEventForDetails as any).type}</p>
+            <div className="rounded-lg p-8 shadow-lg" style={{ backgroundColor: 'var(--color-surface-elevated-light)' }}>
+              <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-text-primary-light)' }}>Unknown Event Type</h2>
+              <p style={{ color: 'var(--color-text-muted-light)' }}>Event type: {(selectedEventForDetails as any).type}</p>
             </div>
           </div>
         );
@@ -137,9 +137,9 @@ const DetailsSidebar: React.FC = () => {
         width: actualWidth,
         maxWidth,
         minWidth,
-        backgroundColor: 'rgba(15, 23, 42, 0.98)',
+        backgroundColor: 'var(--color-surface-light)',
         backdropFilter: 'blur(12px)',
-        borderRight: sidebarOpen ? '1px solid rgba(71, 85, 105, 0.4)' : 'none',
+        borderRight: sidebarOpen ? '1px solid var(--color-border-light)' : 'none',
         transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
         transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         zIndex: 1100, // Higher than metrics plot's 1000
@@ -154,13 +154,13 @@ const DetailsSidebar: React.FC = () => {
         style={{
           height: '60px',
           padding: '0 28px 0 32px',
-          borderBottom: sidebarOpen ? '1px solid rgba(71, 85, 105, 0.2)' : 'none',
+          borderBottom: sidebarOpen ? '1px solid var(--color-border-light)' : 'none',
         }}
       >
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
           <span style={{
-            color: 'rgba(248, 250, 252, 0.9)',
+            color: 'var(--color-text-primary-light)',
             fontSize: '16px',
             fontWeight: '600'
           }}>

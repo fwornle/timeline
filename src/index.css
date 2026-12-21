@@ -71,6 +71,10 @@ canvas {
   --color-border-light: #e2e8f0;
   --color-border-dark: #334155;
 
+  /* Muted text and inline code: like the -light tokens above, theme-dark flips them. */
+  --color-text-muted-light: #64748b;
+  --color-code-bg-light: rgba(15, 23, 42, 0.06);
+
   /* Success, Warning, Error colors */
   --color-success: #10b981;
   --color-warning: #f59e0b;
@@ -164,6 +168,8 @@ body.theme-dark {
   --color-surface-light: var(--color-surface-dark);
   --color-surface-elevated-light: var(--color-surface-elevated-dark);
   --color-border-light: var(--color-border-dark);
+  --color-text-muted-light: #94a3b8;
+  --color-code-bg-light: rgba(15, 23, 42, 0.8);
 }
 
 @media (prefers-color-scheme: dark) {

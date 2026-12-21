@@ -34,32 +34,32 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
       <div 
         className="rounded-lg p-8 border shadow-lg" 
         style={{ 
-          backgroundColor: colors.surface.elevated.dark,
-          borderColor: colors.border.dark
+          backgroundColor: 'var(--color-surface-elevated-light)',
+          borderColor: 'var(--color-border-light)'
         }}
       >
         <h3 
           className="text-lg font-semibold mb-6" 
-          style={{ color: colors.text.primary.dark }}
+          style={{ color: 'var(--color-text-primary-light)' }}
         >
           Commit Information
         </h3>
         <div 
           className="p-4 rounded-md" 
           style={{
-            backgroundColor: colors.surface.dark,
-            border: `1px solid ${colors.border.dark}`
+            backgroundColor: 'var(--color-surface-light)',
+            border: `1px solid var(--color-border-light)`
           }}
         >
           <div className="space-y-3 text-sm">
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Timestamp:</span>
-              <span style={{ color: colors.text.primary.dark }}>
+              <span style={{ color: 'var(--color-text-secondary-light)' }}>Timestamp:</span>
+              <span style={{ color: 'var(--color-text-primary-light)' }}>
                 {formatTimestamp(event.timestamp)}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Hash:</span>
+              <span style={{ color: 'var(--color-text-secondary-light)' }}>Hash:</span>
               <span 
                 className="font-mono text-xs break-all ml-2" 
                 style={{ color: colors.accent[400] }}
@@ -68,20 +68,20 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Branch:</span>
-              <span style={{ color: colors.text.primary.dark }}>
+              <span style={{ color: 'var(--color-text-secondary-light)' }}>Branch:</span>
+              <span style={{ color: 'var(--color-text-primary-light)' }}>
                 {event.branch}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Author:</span>
-              <span style={{ color: colors.text.primary.dark }}>
+              <span style={{ color: 'var(--color-text-secondary-light)' }}>Author:</span>
+              <span style={{ color: 'var(--color-text-primary-light)' }}>
                 {event.authorName}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Email:</span>
-              <span className="ml-2 break-all" style={{ color: colors.text.primary.dark }}>
+              <span style={{ color: 'var(--color-text-secondary-light)' }}>Email:</span>
+              <span className="ml-2 break-all" style={{ color: 'var(--color-text-primary-light)' }}>
                 {event.authorEmail}
               </span>
             </div>
@@ -93,22 +93,22 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
       <div 
         className="rounded-lg p-8 border shadow-lg" 
         style={{ 
-          backgroundColor: colors.surface.elevated.dark,
-          borderColor: colors.border.dark
+          backgroundColor: 'var(--color-surface-elevated-light)',
+          borderColor: 'var(--color-border-light)'
         }}
       >
         <h3 
           className="text-lg font-semibold mb-6" 
-          style={{ color: colors.text.primary.dark }}
+          style={{ color: 'var(--color-text-primary-light)' }}
         >
           Commit Message
         </h3>
         <div 
           className="p-4 rounded-md text-sm leading-relaxed" 
           style={{
-            backgroundColor: colors.surface.dark,
-            color: colors.text.primary.dark,
-            border: `1px solid ${colors.border.dark}`
+            backgroundColor: 'var(--color-surface-light)',
+            color: 'var(--color-text-primary-light)',
+            border: `1px solid var(--color-border-light)`
           }}
         >
           {event.title}
@@ -118,16 +118,16 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
           <div className="mt-4">
             <h4 
               className="text-sm font-medium mb-2" 
-              style={{ color: colors.text.secondary.dark }}
+              style={{ color: 'var(--color-text-secondary-light)' }}
             >
               Description
             </h4>
             <div 
               className="p-4 rounded-md text-sm leading-relaxed" 
               style={{
-                backgroundColor: colors.surface.dark,
-                color: colors.text.primary.dark,
-                border: `1px solid ${colors.border.dark}`
+                backgroundColor: 'var(--color-surface-light)',
+                color: 'var(--color-text-primary-light)',
+                border: `1px solid var(--color-border-light)`
               }}
             >
               {event.description}
@@ -141,13 +141,13 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
         <div 
           className="rounded-lg p-8 border shadow-lg" 
           style={{ 
-            backgroundColor: colors.surface.elevated.dark,
-            borderColor: colors.border.dark
+            backgroundColor: 'var(--color-surface-elevated-light)',
+            borderColor: 'var(--color-border-light)'
           }}
         >
           <h3 
             className="text-lg font-semibold mb-6" 
-            style={{ color: colors.text.primary.dark }}
+            style={{ color: 'var(--color-text-primary-light)' }}
           >
             Statistics
           </h3>
@@ -155,14 +155,14 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
           <div 
             className="p-4 rounded-md" 
             style={{
-              backgroundColor: colors.surface.dark,
-              border: `1px solid ${colors.border.dark}`
+              backgroundColor: 'var(--color-surface-light)',
+              border: `1px solid var(--color-border-light)`
             }}
           >
             <div className="grid grid-cols-2 gap-6 text-sm">
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <span style={{ color: colors.text.secondary.dark }}>Files Added:</span>
+                  <span style={{ color: 'var(--color-text-secondary-light)' }}>Files Added:</span>
                   <span 
                     className="px-2 py-1 rounded text-xs font-medium" 
                     style={{ 
@@ -174,7 +174,7 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span style={{ color: colors.text.secondary.dark }}>Files Modified:</span>
+                  <span style={{ color: 'var(--color-text-secondary-light)' }}>Files Modified:</span>
                   <span 
                     className="px-2 py-1 rounded text-xs font-medium" 
                     style={{ 
@@ -186,7 +186,7 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span style={{ color: colors.text.secondary.dark }}>Files Deleted:</span>
+                  <span style={{ color: 'var(--color-text-secondary-light)' }}>Files Deleted:</span>
                   <span 
                     className="px-2 py-1 rounded text-xs font-medium" 
                     style={{ 
@@ -200,7 +200,7 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <span style={{ color: colors.text.secondary.dark }}>Lines Added:</span>
+                  <span style={{ color: 'var(--color-text-secondary-light)' }}>Lines Added:</span>
                   <span 
                     className="px-2 py-1 rounded text-xs font-medium" 
                     style={{ 
@@ -212,7 +212,7 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span style={{ color: colors.text.secondary.dark }}>Lines Deleted:</span>
+                  <span style={{ color: 'var(--color-text-secondary-light)' }}>Lines Deleted:</span>
                   <span 
                     className="px-2 py-1 rounded text-xs font-medium" 
                     style={{ 
@@ -224,7 +224,7 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span style={{ color: colors.text.secondary.dark }}>Net Change:</span>
+                  <span style={{ color: 'var(--color-text-secondary-light)' }}>Net Change:</span>
                   <span 
                     className="px-2 py-1 rounded text-xs font-medium" 
                     style={{ 
@@ -245,13 +245,13 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
       <div 
         className="rounded-lg p-8 border shadow-lg" 
         style={{ 
-          backgroundColor: colors.surface.elevated.dark,
-          borderColor: colors.border.dark
+          backgroundColor: 'var(--color-surface-elevated-light)',
+          borderColor: 'var(--color-border-light)'
         }}
       >
         <h3 
           className="text-lg font-semibold mb-6" 
-          style={{ color: colors.text.primary.dark }}
+          style={{ color: 'var(--color-text-primary-light)' }}
         >
           Files
         </h3>
@@ -259,8 +259,8 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
         <div 
           className="p-4 rounded-md max-h-64" 
           style={{
-            backgroundColor: colors.surface.dark,
-            border: `1px solid ${colors.border.dark}`
+            backgroundColor: 'var(--color-surface-light)',
+            border: `1px solid var(--color-border-light)`
           }}
         >
           <div className="overflow-y-auto max-h-56">
@@ -277,7 +277,7 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
                       case 'deleted':
                         return { symbol: ' (-)', color: colors.error };
                       default:
-                        return { symbol: ' (?)', color: colors.text.secondary.dark };
+                        return { symbol: ' (?)', color: 'var(--color-text-secondary-light)' };
                     }
                   };
                   
@@ -285,11 +285,11 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
                   
                   return (
                     <div key={index} className="flex items-start space-x-2 text-sm py-1">
-                      <span className="flex-shrink-0" style={{ color: colors.text.secondary.dark }}>
+                      <span className="flex-shrink-0" style={{ color: 'var(--color-text-secondary-light)' }}>
                         [{index + 1}]
                       </span>
                       <div className="flex-1 break-all">
-                        <span className="font-mono text-xs" style={{ color: colors.text.primary.dark }}>
+                        <span className="font-mono text-xs" style={{ color: 'var(--color-text-primary-light)' }}>
                           {file.path}
                         </span>
                         <span className="font-mono text-xs" style={{ color: qualifier.color }}>
@@ -302,9 +302,9 @@ const GitDetailsView: React.FC<GitDetailsViewProps> = ({ event }) => {
               </div>
             ) : (
               <div className="text-center py-8">
-                <div className="text-2xl mb-2" style={{ color: colors.text.secondary.dark }}>📝</div>
-                <p className="text-sm" style={{ color: colors.text.secondary.dark }}>No file changes found for this commit</p>
-                <p className="text-xs mt-1" style={{ color: colors.text.secondary.dark }}>
+                <div className="text-2xl mb-2" style={{ color: 'var(--color-text-secondary-light)' }}>📝</div>
+                <p className="text-sm" style={{ color: 'var(--color-text-secondary-light)' }}>No file changes found for this commit</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary-light)' }}>
                   Files available: {event.files ? `${event.files.length}` : 'undefined'}
                 </p>
               </div>
