@@ -10,6 +10,8 @@ import { positionToDate as calculatePositionToDate } from '../../utils/timeline/
 import { getCachedCalendarData, type CalendarData } from '../../services/calendarService';
 import { getCountryForTimezone, DEFAULT_TIMEZONE } from '../../config/timezones';
 import { useAppSelector } from '../../store';
+import { useEffectiveTheme } from '../../hooks/useEffectiveTheme';
+import { accentColor } from '../../config/themeColors';
 
 interface TimelineAxisProps {
   length?: number;
@@ -52,6 +54,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
   
   // Get timezone from preferences, marker fade state from Redux
   const timezone = useAppSelector(state => state.preferences.timezone) || DEFAULT_TIMEZONE;
+  const accent = accentColor(useEffectiveTheme());
   const markerFadeOpacity = useAppSelector(state => state.ui.markerFadeOpacity);
   const debugMarkerFade = useAppSelector(state => state.ui.debugMarkerFade);
   const fadedCardsTemporalRange = useAppSelector(state => state.ui.fadedCardsTemporalRange);
@@ -505,7 +508,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
               [0, 2 - tickSize, hoverPosition] as [number, number, number],
               [0, 3, hoverPosition] as [number, number, number],
             ]}
-            color={threeColors.warning}
+            color={accent}
             lineWidth={5}
             transparent
             opacity={0.9}
@@ -514,7 +517,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
           <mesh position={[0, 3.5, hoverPosition]} renderOrder={201}>
             <sphereGeometry args={[0.25, 12, 12]} />
             <meshBasicMaterial
-              color={threeColors.warning}
+              color={accent}
               transparent
               opacity={0.8}
             />
@@ -534,7 +537,7 @@ export const TimelineAxis: React.FC<TimelineAxisProps> = ({
           position={currentPosition}
           onPositionChange={handlePositionChange}
           timelineLength={length}
-          color={threeColors.warning}
+          color={accent}
           showLabel={true}
           labelText="Current"
           onDragStateChange={onMarkerDragStateChange}

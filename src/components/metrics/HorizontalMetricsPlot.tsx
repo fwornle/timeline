@@ -889,42 +889,45 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
         </div>
 
         {/* Filter buttons positioned in bottom right of expanded content area */}
-        <div className="absolute bottom-1 right-1 flex gap-0.5 z-10">
+        <div className="absolute bottom-1 right-1 flex gap-1 z-10">
           <button
             onClick={() => toggleMetric('linesOfCode')}
-            className="px-1 py-0 rounded transition-all duration-200 font-normal text-white opacity-60 hover:opacity-90"
+            className="px-2 py-0 rounded transition-all duration-200 font-medium text-white opacity-80 hover:opacity-100"
             style={{
               backgroundColor: visibleMetrics.includes('linesOfCode')
                 ? metricsConfig.colors.linesOfCode.line
                 : 'rgba(71, 85, 105, 0.5)',
-              fontSize: '8px',
-              height: '16px'
+              fontSize: '12px',
+              lineHeight: '20px',
+              height: '22px'
             }}
           >
             {sourceLabels.linesOfCode}
           </button>
           <button
             onClick={() => toggleMetric('totalFiles')}
-            className="px-1 py-0 rounded transition-all duration-200 font-normal text-white opacity-60 hover:opacity-90"
+            className="px-2 py-0 rounded transition-all duration-200 font-medium text-white opacity-80 hover:opacity-100"
             style={{
               backgroundColor: visibleMetrics.includes('totalFiles')
                 ? metricsConfig.colors.totalFiles.line
                 : 'rgba(71, 85, 105, 0.5)',
-              fontSize: '8px',
-              height: '16px'
+              fontSize: '12px',
+              lineHeight: '20px',
+              height: '22px'
             }}
           >
             {sourceLabels.totalFiles}
           </button>
           <button
             onClick={() => toggleMetric('commitCount')}
-            className="px-1 py-0 rounded transition-all duration-200 font-normal text-white opacity-60 hover:opacity-90"
+            className="px-2 py-0 rounded transition-all duration-200 font-medium text-white opacity-80 hover:opacity-100"
             style={{
               backgroundColor: visibleMetrics.includes('commitCount')
                 ? metricsConfig.colors.commitCount.line
                 : 'rgba(71, 85, 105, 0.5)',
-              fontSize: '8px',
-              height: '16px'
+              fontSize: '12px',
+              lineHeight: '20px',
+              height: '22px'
             }}
           >
             {sourceLabels.commitCount}

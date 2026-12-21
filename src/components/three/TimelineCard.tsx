@@ -9,6 +9,8 @@ import { useDebugLogger } from '../../utils/logging/useDebugLogger';
 import { usePerformanceProfiler, useThreeJsProfiler } from '../../utils/performance/usePerformanceProfiler';
 import { ReactProfilerComponent } from '../../utils/performance/ReactProfiler';
 import { useAppSelector, useAppDispatch } from '../../store';
+import { useEffectiveTheme } from '../../hooks/useEffectiveTheme';
+import { accentColor } from '../../config/themeColors';
 import { openDetailsForEvent } from '../../store/slices/uiSlice';
 import {
   globalClickHandlers,
@@ -937,6 +939,7 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
     : event.kind === 'Insight' ? 'insight'
     : 'git';
   const cardColors = threeColors.cards[palette];
+  const accent = accentColor(useEffectiveTheme());
   const cardOpacities = threeOpacities.cards[palette];
   
   // Calculate text opacity based on current card opacity
@@ -1161,7 +1164,7 @@ const TimelineCardComponent: React.FC<TimelineCardProps> = ({
             cardHeight + dimensions.card.selection.padding,
             dimensions.card.selection.depth
           ]} />
-          <meshBasicMaterial color={threeColors.warning} />
+          <meshBasicMaterial color={accent} />
         </mesh>
       )}
 

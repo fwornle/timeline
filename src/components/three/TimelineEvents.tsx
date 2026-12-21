@@ -3,7 +3,7 @@ import { doltLaneX, sourceLinks } from '../../utils/doltLayout';
 import { QuadraticBezierLine, Cone } from '@react-three/drei';
 import { TimelineCard } from './TimelineCard';
 import { Vector3, Quaternion } from 'three';
-import { useThree } from '@react-three/fiber';
+import { useThree, useFrame } from '@react-three/fiber';
 import type { TimelineEvent } from '../../data/types/TimelineEvent';
 import { calculateEventZPositionWithIndex } from '../../utils/timeline/timelineCalculations';
 import { dimensions } from '../../config';
@@ -12,6 +12,8 @@ import { usePerformanceProfiler } from '../../utils/performance/usePerformancePr
 import { useAppSelector, useAppDispatch } from '../../store';
 import { hoverCard } from '../../store/intents/uiIntents';
 import { setMarkerFadeOpacity, setDebugMarkerFade, setFadedCardsTemporalRange } from '../../store/slices/uiSlice';
+import { useEffectiveTheme } from '../../hooks/useEffectiveTheme';
+import { accentColor } from '../../config/themeColors';
 
 interface TimelineEventsProps {
   events: TimelineEvent[]; // All events for position calculation
@@ -37,6 +39,73 @@ interface TimelineEventsProps {
   droneMode?: boolean;
   debugMode?: boolean;
 }
+
+/** How long a passed digest's arrows stay brighter than the rest. */
+const PULSE_MS = 3000;
+/** Arrow strength at rest, and for the selected or hovered card. */
+const RESTING_OPACITY = 0.35;
+const FOCUSED_OPACITY = 0.85;
+/** Arrows start to fade at this fraction of the rendered stretch's half length. */
+const EDGE_FADE_FROM = 0.6;
+const LINK_COLOR = { dark: '#c084fc', light: '#7c3aed' } as const;
+
+interface LinkCurve {
+  key: string;
+  from: string;
+  to: string;
+  kind: 'Digest' | 'Insight';
+  start: [number, number, number];
+  mid: [number, number, number];
+  end: [number, number, number];
+  dir: Vector3;
+  /** 1 in the middle of the rendered stretch, 0 at its ends. */
+  fade: number;
+}
+
+/** Pulse envelope: 0 → 1 in 0.25 s, then back to 0 by PULSE_MS. */
+function pulseLevel(startedAt: number | null, now: number): number {
+  if (startedAt === null) return 0;
+  const t = now - startedAt;
+  if (t < 0 || t >= PULSE_MS) return 0;
+  if (t < 250) return t / 250;
+  const u = (t - 250) / (PULSE_MS - 250);
+  return 1 - u * u * (3 - 2 * u);
+}
+
+/**
+ * One source arrow. The pulse is animated per frame on the materials, so a
+ * glowing arrow does not re-render the card list.
+ */
+const SourceLinkArrow = memo(function SourceLinkArrow({ curve, color, base, pulseStart }: {
+  curve: LinkCurve;
+  color: string;
+  base: number;
+  pulseStart: number | null;
+}) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const lineRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const coneRef = useRef<any>(null);
+  const quaternion = useMemo(() => new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), curve.dir), [curve.dir]);
+  useFrame(() => {
+    const p = pulseLevel(pulseStart, performance.now());
+    const opacity = Math.min(1, base + (Math.max(base, curve.fade * 0.95) - base) * p);
+    const line = lineRef.current;
+    if (line?.material) {
+      line.material.opacity = opacity;
+      line.material.linewidth = 1.2 + 1.6 * p;
+    }
+    if (coneRef.current) coneRef.current.opacity = Math.min(1, opacity * 1.6);
+  });
+  return (
+    <group>
+      <QuadraticBezierLine ref={lineRef} start={curve.start} mid={curve.mid} end={curve.end} color={color} lineWidth={1.2} transparent opacity={base} />
+      <Cone args={[0.12, 0.35, 8]} position={curve.end} quaternion={quaternion}>
+        <meshBasicMaterial ref={coneRef} color={color} transparent opacity={Math.min(1, base * 1.6)} />
+      </Cone>
+    </group>
+  );
+});
 
 const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
   events,
@@ -171,6 +240,25 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
   // Track which cards should wiggle
   const [wiggleMap, setWiggleMap] = useState<{ [id: string]: boolean }>({});
 
+  // Running through the timeline (play/drone): when the now plane runs past
+  // a digest (or insight), its source arrows light up and return to their
+  // normal strength within PULSE_MS. Several can glow at once.
+  const [pulses, setPulses] = useState<ReadonlyMap<string, number>>(new Map());
+  const pulseTimeoutsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
+  const startPulse = useCallback((id: string) => {
+    setPulses((prev) => new Map(prev).set(id, performance.now()));
+    const old = pulseTimeoutsRef.current.get(id);
+    if (old) clearTimeout(old);
+    pulseTimeoutsRef.current.set(id, setTimeout(() => {
+      pulseTimeoutsRef.current.delete(id);
+      setPulses((prev) => {
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      });
+    }, PULSE_MS + 100));
+  }, []);
+
   // Update position cache when events change
   // Use a ref to track if we've already updated positions for this event set
   const lastEventsHashRef = useRef<string>('');
@@ -197,6 +285,13 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
 
   // Track active wiggle timeouts to prevent memory leaks
   const wiggleTimeoutsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
+
+  // Cards whose arrows pulse when the now plane passes them: the digests
+  // and insights built from other loaded cards.
+  const allLinks = useMemo(() => sourceLinks(events), [events]);
+  const pulseableIds = useMemo(() => new Set(allLinks.map((l) => l.to)), [allLinks]);
+  const pulseableRef = useRef<Set<string>>(pulseableIds);
+  pulseableRef.current = pulseableIds;
 
   useEffect(() => {
     // Throttle wiggle checks to prevent excessive updates during animation
@@ -225,6 +320,9 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
           // Start wiggle animation
           setWiggleMap((prev) => ({ ...prev, [event.id]: true }));
 
+          // A digest's (or insight's) arrows pulse as the now plane passes it.
+          if (pulseableRef.current.has(event.id)) startPulse(event.id);
+
           // Set timeout to stop wiggle
           const timeout = setTimeout(() => {
             setWiggleMap((prev) => ({ ...prev, [event.id]: false }));
@@ -246,6 +344,8 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
     return () => {
       wiggleTimeoutsRef.current.forEach(timeout => clearTimeout(timeout));
       wiggleTimeoutsRef.current.clear();
+      pulseTimeoutsRef.current.forEach(timeout => clearTimeout(timeout));
+      pulseTimeoutsRef.current.clear();
     };
   }, []);
 
@@ -565,50 +665,62 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
   }, [eventsToRender, getEventPosition, selectedCardId, onSelect, handleCardHover, getAnimationProps, wiggleMap, isMarkerDragging, isTimelineHovering, droneMode, hoveredCardId, cardFadeStates, debugInfo, debugMode, isThinnedCards, trackExpensiveOperation]);
 
   // Curved arrows into a digest from its observations (violet) and into an
-  // insight from its digests (amber), for the selected card or, with nothing
-  // selected, the hovered one. Only links whose two cards are both rendered
-  // are drawn: a line running off screen does not show where it goes. The
-  // sidebar lists every link.
-  const linkFocus = selectedCardId ?? hoveredCardId;
-  const allLinks = useMemo(() => sourceLinks(events), [events]);
+  // insight from its digests (amber), for every pair of rendered cards. They
+  // fade out towards the ends of the rendered stretch, as the cards run out
+  // there; the selected or hovered card's arrows are drawn stronger. A line
+  // running off screen would not show where it goes, so a link needs both
+  // its cards rendered; the sidebar lists every link.
+  const theme = useEffectiveTheme();
+  const linkFocus = selectedCardId ?? hoveredCardId ?? null;
   const linkCurves = useMemo(() => {
-    if (isThinnedCards || !linkFocus) return [];
-    const rendered = new Set(eventsToRender.map((e) => e.id));
-    const byId = new Map(events.map((e) => [e.id, e]));
-    return allLinks
-      .filter((l) => (l.from === linkFocus || l.to === linkFocus) && rendered.has(l.from) && rendered.has(l.to))
-      .map((l) => {
-        const [fx, fy, fz] = getEventPosition(byId.get(l.from)!);
-        const [tx, ty, tz] = getEventPosition(byId.get(l.to)!);
-        // Arc height grows with the distance along the axis (capped), so a
-        // link spanning hours reads as a curve, not a line along the axis.
-        const lift = Math.min(2.5 + Math.abs(tz - fz) * 0.25, 30);
-        const mid: [number, number, number] = [(fx + tx) / 2, Math.max(fy, ty) + lift, (fz + tz) / 2];
-        const side = Math.sign(tx - fx) || 1;
-        const start: [number, number, number] = [fx + 1.6 * side, fy + 0.6, fz];
-        const end: [number, number, number] = [tx - 1.6 * side, ty + 0.6, tz];
-        // Arrowhead orientation: the curve's tangent at the end.
-        const dir = new Vector3(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]).normalize();
-        const color = l.kind === 'Insight' ? '#fbbf24' : '#c084fc';
-        return { key: `${l.from}>${l.to}`, start, mid, end, dir, color };
-      });
-  }, [allLinks, events, eventsToRender, getEventPosition, isThinnedCards, linkFocus]);
+    if (isThinnedCards || eventsToRender.length === 0) return [];
+    const rendered = new Map(eventsToRender.map((e) => [e.id, e]));
+    let reach = 0;
+    for (const e of eventsToRender) reach = Math.max(reach, Math.abs(getEventPosition(e)[2] - currentPosition));
+    const edgeFade = (z: number) => {
+      if (reach <= 0) return 1;
+      const t = Math.abs(z - currentPosition) / reach;
+      const u = Math.min(1, Math.max(0, (t - EDGE_FADE_FROM) / (1 - EDGE_FADE_FROM)));
+      return 1 - u * u * (3 - 2 * u);
+    };
+    const curves: LinkCurve[] = [];
+    for (const l of allLinks) {
+      const from = rendered.get(l.from);
+      const to = rendered.get(l.to);
+      if (!from || !to) continue;
+      const [fx, fy, fz] = getEventPosition(from);
+      const [tx, ty, tz] = getEventPosition(to);
+      const fade = Math.min(edgeFade(fz), edgeFade(tz));
+      if (fade <= 0.02) continue;
+      // Arc height grows with the distance along the axis (capped), so a
+      // link spanning hours reads as a curve, not a line along the axis.
+      const lift = Math.min(2.5 + Math.abs(tz - fz) * 0.25, 30);
+      const mid: [number, number, number] = [(fx + tx) / 2, Math.max(fy, ty) + lift, (fz + tz) / 2];
+      const side = Math.sign(tx - fx) || 1;
+      const start: [number, number, number] = [fx + 1.6 * side, fy + 0.6, fz];
+      const end: [number, number, number] = [tx - 1.6 * side, ty + 0.6, tz];
+      // Arrowhead orientation: the curve's tangent at the end.
+      const dir = new Vector3(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]).normalize();
+      curves.push({ key: `${l.from}>${l.to}`, from: l.from, to: l.to, kind: l.kind, start, mid, end, dir, fade });
+    }
+    return curves;
+  }, [allLinks, eventsToRender, getEventPosition, isThinnedCards, currentPosition]);
 
   return (
     <group>
       {renderedCards}
-      {linkCurves.map((c) => (
-        <group key={c.key}>
-          <QuadraticBezierLine start={c.start} mid={c.mid} end={c.end} color={c.color} lineWidth={1.2} transparent opacity={0.55} />
-          <Cone
-            args={[0.12, 0.35, 8]}
-            position={c.end}
-            quaternion={new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), c.dir)}
-          >
-            <meshBasicMaterial color={c.color} transparent opacity={0.9} />
-          </Cone>
-        </group>
-      ))}
+      {linkCurves.map((c) => {
+        const focused = linkFocus !== null && (c.from === linkFocus || c.to === linkFocus);
+        return (
+          <SourceLinkArrow
+            key={c.key}
+            curve={c}
+            color={c.kind === 'Insight' ? accentColor(theme) : LINK_COLOR[theme]}
+            base={c.fade * (focused ? FOCUSED_OPACITY : RESTING_OPACITY)}
+            pulseStart={pulses.get(c.to) ?? null}
+          />
+        );
+      })}
     </group>
   );
 };
