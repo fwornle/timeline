@@ -11,11 +11,12 @@ import {
   setFocusCurrentMode,
   setDebugMode,
   setPerformanceProfilingEnabled,
-  setShowThinnedCards
+  setShowThinnedCards,
+  openDetailsForEvent
 } from '../slices/uiSlice';
 import { setMarkerPosition, setCurrentPosition } from '../slices/timelineSlice';
 import { updateCameraPreferences, updateMarkerPositionPreferences } from './preferencesIntents';
-import { getFirstEventPosition } from '../../utils/timeline/timelineCalculations';
+import { getFirstEventPosition, calculateEventZPositionWithIndex } from '../../utils/timeline/timelineCalculations';
 import { Logger } from '../../utils/logging/Logger';
 
 // Intent to select a card and update camera
@@ -33,6 +34,31 @@ export const selectCard = createAsyncThunk<
         target: position,
       }));
     }
+  }
+);
+
+// Intent to jump to another event's card: move the marker and camera to
+// it, select it and show its details. Used where the target card is far
+// along the axis, e.g. a digest's source observations in the sidebar.
+export const jumpToEvent = createAsyncThunk<
+  boolean,
+  string,
+  { state: RootState }
+>(
+  'ui/jumpToEvent',
+  async (eventId, { dispatch, getState }) => {
+    const events = getState().timeline.events;
+    const sorted = [...events].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    const index = sorted.findIndex((e) => e.id === eventId);
+    if (index < 0) return false;
+    const event = sorted[index];
+    const z = calculateEventZPositionWithIndex(
+      event, index, sorted[0].timestamp.getTime(), sorted[sorted.length - 1].timestamp.getTime(), sorted.length,
+    );
+    await dispatch(updateTimelinePosition({ position: z }));
+    dispatch(setSelectedCardId(eventId));
+    dispatch(openDetailsForEvent(event));
+    return true;
   }
 );
 

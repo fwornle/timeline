@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useMemo, useCallback, memo } from 'react';
+import { doltLaneX, digestLinks } from '../../utils/doltLayout';
+import { QuadraticBezierLine, Cone } from '@react-three/drei';
 import { TimelineCard } from './TimelineCard';
-import { Vector3 } from 'three';
+import { Vector3, Quaternion } from 'three';
 import { useThree } from '@react-three/fiber';
 import type { TimelineEvent } from '../../data/types/TimelineEvent';
 import { calculateEventZPositionWithIndex } from '../../utils/timeline/timelineCalculations';
@@ -148,9 +150,9 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
       const eventIndex = sortedEvents.findIndex(e => e.id === event.id);
       const zPos = calculateEventZPositionWithIndex(event, eventIndex, minTime, maxTime, sortedEvents.length);
 
-      // Alternate x positions for better visibility based on sorted index
-      const xOffset = 3; // Reduced offset to save horizontal space
-      const xPos = eventIndex % 2 === 0 ? -xOffset : xOffset;
+      // Alternate x positions by sorted index; Dolt observations and
+      // digests get their own outer lanes (see utils/doltLayout).
+      const xPos = doltLaneX(event, eventIndex);
 
       // Y position is raised to move everything up
       const yPos = 2;
@@ -558,9 +560,53 @@ const TimelineEventsComponent: React.FC<TimelineEventsProps> = ({
     });
   }, [eventsToRender, getEventPosition, selectedCardId, onSelect, handleCardHover, getAnimationProps, wiggleMap, isMarkerDragging, isTimelineHovering, droneMode, hoveredCardId, cardFadeStates, debugInfo, debugMode, isThinnedCards, trackExpensiveOperation]);
 
+  // Curved arrows from an observation card to the digest built from it,
+  // for the selected card (or, with nothing selected, the hovered one).
+  // Only links whose two cards are both rendered are drawn: a digest
+  // often trails its observations by hours, and a line running off
+  // screen does not show where it goes. The sidebar lists those links.
+  const linkFocus = selectedCardId ?? hoveredCardId;
+  const linkCurves = useMemo(() => {
+    if (isThinnedCards || !linkFocus) return [];
+    const rendered = new Set(eventsToRender.map((e) => e.id));
+    const byId = new Map(events.map((e) => [e.id, e]));
+    return digestLinks(events)
+      .filter(
+        (l) =>
+          (l.from === linkFocus || l.to === linkFocus) &&
+          rendered.has(l.from) && rendered.has(l.to) &&
+          byId.has(l.from) && byId.has(l.to),
+      )
+      .map((l) => {
+        const [fx, fy, fz] = getEventPosition(byId.get(l.from)!);
+        const [tx, ty, tz] = getEventPosition(byId.get(l.to)!);
+        // Arc height grows with the distance along the axis (capped), so a
+        // link spanning hours reads as a curve, not a line along the axis.
+        const lift = Math.min(2.5 + Math.abs(tz - fz) * 0.25, 30);
+        const mid: [number, number, number] = [(fx + tx) / 2, Math.max(fy, ty) + lift, (fz + tz) / 2];
+        const start: [number, number, number] = [fx + 1.6, fy + 0.6, fz];
+        const end: [number, number, number] = [tx - 1.6, ty + 0.6, tz];
+        // Arrowhead orientation: the curve's tangent at the end.
+        const dir = new Vector3(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]).normalize();
+        return { key: `${l.from}>${l.to}`, start, mid, end, dir };
+      });
+  }, [events, eventsToRender, getEventPosition, isThinnedCards, linkFocus]);
+
   return (
     <group>
       {renderedCards}
+      {linkCurves.map((c) => (
+        <group key={c.key}>
+          <QuadraticBezierLine start={c.start} mid={c.mid} end={c.end} color="#c084fc" lineWidth={1.2} transparent opacity={0.55} />
+          <Cone
+            args={[0.12, 0.35, 8]}
+            position={c.end}
+            quaternion={new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), c.dir)}
+          >
+            <meshBasicMaterial color="#c084fc" transparent opacity={0.9} />
+          </Cone>
+        </group>
+      ))}
     </group>
   );
 };

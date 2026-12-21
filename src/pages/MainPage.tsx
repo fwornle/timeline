@@ -154,6 +154,17 @@ const WelcomeMessage: React.FC = () => (
       <p className="text-gray-300 mb-6 text-lg">
         Please click the settings icon in the top right corner to enter a Git repository URL.
       </p>
+      <button
+        type="button"
+        className="mb-6 w-full px-4 py-2 rounded-lg bg-emerald-700 text-white font-medium hover:bg-emerald-600"
+        onClick={() => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('source', 'dolt');
+          window.location.href = url.toString();
+        }}
+      >
+        View coding KB history (Dolt)
+      </button>
       <div className="bg-gray-800/50 p-5 rounded-lg text-left text-sm border border-gray-700">
         <p className="mb-3 text-white font-medium">Supported formats:</p>
         <ul className="space-y-2 text-gray-300">

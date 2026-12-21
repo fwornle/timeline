@@ -1,7 +1,7 @@
 export interface BaseTimelineEvent {
   id: string;
   timestamp: Date;
-  type: 'git' | 'spec';
+  type: 'git' | 'spec' | 'dolt';
   title: string;
   description?: string;
 }
@@ -68,7 +68,28 @@ export interface SpecTimelineEvent extends BaseTimelineEvent {
   fullResponseText?: string;
 }
 
-export type TimelineEvent = GitTimelineEvent | SpecTimelineEvent;
+/** One commit of the coding KB's Dolt history (obs-api GET /history/events). */
+export interface DoltTimelineEvent extends BaseTimelineEvent {
+  type: 'dolt';
+  commitHash: string;
+  /** Dolt committer: km-core, observation, consolidation, gap-miner, ... */
+  committer: string;
+  /** Replaces git's lines added/deleted: entity rows per diff type. */
+  stats: {
+    entitiesAdded: number;
+    entitiesModified: number;
+    entitiesRemoved: number;
+    entitiesTouched: number;
+  };
+  /** What the commit is about, for layout: the first added entity's class
+   *  ('Observation', 'Digest', ...) or null for updates/removals. */
+  kind: string | null;
+  /** Entities this commit added. A Digest lists the observation entity ids
+   *  it was built from (`derivedFrom`). */
+  added: Array<{ id: string; ontologyClass: string | null; derivedFrom?: string[] }>;
+}
+
+export type TimelineEvent = GitTimelineEvent | SpecTimelineEvent | DoltTimelineEvent;
 
 export interface TimelinePeriod {
   start: Date;

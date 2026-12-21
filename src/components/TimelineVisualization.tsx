@@ -307,7 +307,7 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
     if (debugMode) {
       logger.debug('TimelineVisualization - events changed', {
         eventsCount: events.length,
-        gitCount: events.filter(e => e.type === 'git').length,
+        gitCount: events.filter(e => e.type === 'git' || e.type === 'dolt').length,
         specCount: events.filter(e => e.type === 'spec').length
       });
     }
@@ -319,7 +319,7 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
     if (onDataLoadedRef.current && events.length > 0 && eventHash !== lastEventHashRef.current) {
       lastEventHashRef.current = eventHash;
       lastEventCountRef.current = events.length;
-      const gitEvents = events.filter(e => e.type === 'git');
+      const gitEvents = events.filter(e => e.type === 'git' || e.type === 'dolt');
       const specEvents = events.filter(e => e.type === 'spec');
       
       logger.debug('TimelineVisualization calling onDataLoaded', {
@@ -410,6 +410,17 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
           <p className="mb-6">
             Please enter a Git repository URL in the settings to visualize its history.
           </p>
+          <button
+            type="button"
+            className="mb-6 w-full px-4 py-2 rounded-lg bg-emerald-700 text-white font-medium hover:bg-emerald-600"
+            onClick={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set('source', 'dolt');
+              window.location.href = url.toString();
+            }}
+          >
+            View coding KB history (Dolt)
+          </button>
           <div className="bg-light p-4 rounded-lg text-left text-sm">
             <p className="mb-3 font-medium">Supported formats:</p>
             <ul className="space-y-2">

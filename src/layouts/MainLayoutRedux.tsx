@@ -83,7 +83,17 @@ const MainLayoutRedux: React.FC<MainLayoutProps> = ({ children }) => {
 
   // Initialize from preferences
   useEffect(() => {
-    if (!hasInitializedRef.current && preferences.repoUrl) {
+    // `?source=dolt`: the "repository" is the coding KB's Dolt history, which
+    // needs no URL from the user.
+    const doltMode = new URLSearchParams(window.location.search).get('source') === 'dolt';
+    if (doltMode && !hasInitializedRef.current) {
+      hasInitializedRef.current = true;
+      dispatch(setRepositoryUrl('dolt://knowledge'));
+      dispatch(setIsInitializing(false));
+      return;
+    }
+    // A `dolt://` URL saved by an earlier build is not a git repository.
+    if (!hasInitializedRef.current && preferences.repoUrl && !preferences.repoUrl.startsWith('dolt://')) {
       hasInitializedRef.current = true;
       dispatch(setRepositoryUrl(preferences.repoUrl));
       if (preferences.username) {

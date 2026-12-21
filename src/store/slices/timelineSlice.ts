@@ -56,7 +56,7 @@ const timelineSlice = createSlice({
     },
     setEvents: (state, action: PayloadAction<TimelineEvent[]>) => {
       state.events = action.payload;
-      state.gitCount = action.payload.filter(e => e.type === 'git').length;
+      state.gitCount = action.payload.filter(e => e.type === 'git' || e.type === 'dolt').length;
       state.specCount = action.payload.filter(e => e.type === 'spec').length;
       state.loading = false;
       state.error = null;
