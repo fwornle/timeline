@@ -4,7 +4,7 @@ import type { PerspectiveCamera } from 'three';
 
 /**
  * The details sidebar is laid over the left of the full-width canvas. Shift the
- * camera's projection so the scene is centred in the area to the right of it —
+ * camera's projection to the right so the scene clears it —
  * always, not only while the sidebar is open, so opening or closing a card
  * moves nothing and the card under the pointer stays where it was clicked.
  * The camera itself does not move.
@@ -23,8 +23,11 @@ export const SidebarViewShift: React.FC = () => {
   const shift = useRef(0);
 
   useFrame(() => {
-    // Centre of the area right of the sidebar: half its width to the right.
-    const next = sidebarWidthPx(window.innerWidth) / 2;
+    // A quarter of the sidebar width to the right. The default camera looks
+    // down the axis from its left, so the near cards fall right of the marker:
+    // half the width (marker centred in the free area) pushed them off the
+    // right edge, no shift hid the observations under the sidebar.
+    const next = sidebarWidthPx(window.innerWidth) / 4;
     const view = camera.view;
     const stale = !view || view.fullWidth !== size.width || view.fullHeight !== size.height;
     if (next === shift.current && !stale) return;
