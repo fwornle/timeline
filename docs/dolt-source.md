@@ -111,13 +111,14 @@ Sanitization rules (enforced server-side):
 - **Sidebar** (`DoltDetailsView`): observation fields (Intent, Approach,
   Artifacts, Result), digest prose, insight markdown, metadata, and the lineage
   lists (*Built from*, *Digested into*, *Used by*) whose entries jump to that card.
-- **View**: the projection is shifted (`SidebarViewShift.tsx`) so the scene is
-  centred in the area right of the sidebar, open or not; selecting a card does
-  not move the camera, so the card stays under the pointer.
+- **View**: the projection is shifted right by a quarter of the sidebar width
+  (`SidebarViewShift.tsx`), open or not, so the cards clear the sidebar;
+  selecting a card does not move the camera, so the card stays under the pointer.
+  In the default view time runs from the top left towards the bottom right.
 - **Theme**: the top-bar button steps System → Dark → Light; panels, scene and
   accent colours follow it.
-- **Metrics strip**: entity changes per interval, cumulative changes and commit
-  count instead of lines/files.
+- **Metrics strip**: *Knowledge* (cumulative observations, digests and
+  insights), *Per interval* and *Other commits* instead of lines/files.
 
 ![An insight with the digests it was built from](images/kb-insight.png)
 
