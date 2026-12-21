@@ -1,6 +1,7 @@
 import { Canvas, useThree } from '@react-three/fiber';
 import { Environment, Grid } from '@react-three/drei';
 import { TimelineCamera } from './TimelineCamera';
+import { SidebarViewShift } from './SidebarViewShift';
 import { TimelineAxis } from './TimelineAxis';
 import { ViewportFilteredEvents } from './ViewportFilteredEvents';
 import { TimelineDriftController } from './TimelineDriftController';
@@ -216,6 +217,7 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
         <pointLight position={[0, -10, 0]} intensity={0.5} color={threeColors.visualization.pointLight2} />
 
         {/* Core Components */}
+        <SidebarViewShift />
         <TimelineCamera
           target={cameraTarget}
           events={events}
