@@ -27,8 +27,8 @@ interface TimelineFilter {
   endDate?: Date;
 }
 
-// API base URL - use 3031 as server auto-detects port conflicts
-const API_BASE_URL = 'http://localhost:3030/api/v1';
+// The timeline server (server.mjs).
+const API_BASE_URL = 'http://localhost:3040/api/v1';
 
 /** `?source=dolt` swaps git+spec for the coding KB's Dolt commit history. */
 const isDoltSource = (): boolean =>
@@ -38,8 +38,30 @@ const isDoltSource = (): boolean =>
 export const DOLT_TIMELINE_LENGTH = 20000;
 if (isDoltSource()) setTimelineMaxLength(DOLT_TIMELINE_LENGTH);
 
-async function fetchDoltAsResult() {
-  return { events: await new DoltRepositoryService().getHistory(), mocked: false };
+type DoltResult = { events: TimelineEvent[]; mocked: false };
+let currentDoltLoad: { controller: AbortController; result: Promise<DoltResult> } | null = null;
+
+/** One Dolt history load at a time: a new load (reload button, repo change)
+ *  cancels the requests of the one still running, so it does not queue behind
+ *  ~10 pages of KB commits. A caller still waiting on the cancelled load gets
+ *  the new load's result instead of an error, and the cancelled load reports
+ *  no partial items, so nothing stale or empty reaches the screen. */
+function fetchDoltAsResult(onItems?: (events: TimelineEvent[]) => void): Promise<DoltResult> {
+  currentDoltLoad?.controller.abort();
+  const controller = new AbortController();
+  const result: Promise<DoltResult> = new DoltRepositoryService()
+    .getHistory({
+      signal: controller.signal,
+      onItems: (events) => { if (!controller.signal.aborted) onItems?.(events); },
+    })
+    .then((events) => ({ events, mocked: false as const }))
+    .catch((error) => {
+      const newer = currentDoltLoad;
+      if (controller.signal.aborted && newer && newer.controller !== controller) return newer.result;
+      throw error;
+    });
+  currentDoltLoad = { controller, result };
+  return result;
 }
 
 export function useTimelineData(repoUrl: string) {
@@ -65,7 +87,18 @@ export function useTimelineData(repoUrl: string) {
   // Initialize services - memoize to prevent recreation
   const gitService = useCallback(
     () => isDoltSource()
-      ? { fetchGitHistory: fetchDoltAsResult }
+      ? {
+          // Show the knowledge items as soon as they are loaded; the KB
+          // commits follow and replace this partial set.
+          fetchGitHistory: () => fetchDoltAsResult((events) => {
+            const sorted = [...events].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+            setState((prev) => ({
+              ...prev,
+              events: sorted,
+              period: sorted.length ? { start: sorted[0].timestamp, end: sorted[sorted.length - 1].timestamp, events: sorted } : null,
+            }));
+          }),
+        }
       : new GitService(API_BASE_URL, repoUrl),
     [repoUrl],
   );

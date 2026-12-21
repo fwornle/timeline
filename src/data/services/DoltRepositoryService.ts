@@ -85,10 +85,15 @@ const ITEM_KINDS = new Set(['Observation', 'Digest', 'Insight']);
 export class DoltRepositoryService {
   constructor(private readonly baseUrl: string = '', private readonly timeoutMs = 60000) {}
 
-  private async getJson<T>(path: string): Promise<T> {
+  /** `signal` cancels the request (a newer load replaced this one); it then
+   *  rejects with an AbortError rather than a timeout. */
+  private async getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const cancel = () => controller.abort();
+    signal?.addEventListener('abort', cancel);
     try {
+      if (signal?.aborted) controller.abort();
       const res = await fetch(`${this.baseUrl}${path}`, { signal: controller.signal });
       if (res.status >= 500) throw new ServerError(`obs-api ${path}: ${res.status}`);
       if (!res.ok) throw new TimelineAPIError(`obs-api ${path}: ${res.status}`);
@@ -97,42 +102,65 @@ export class DoltRepositoryService {
       return body.data;
     } catch (error) {
       if (error instanceof TimelineAPIError) throw error;
+      if (signal?.aborted) throw new DOMException('History load cancelled', 'AbortError');
       if (error instanceof Error && error.name === 'AbortError') {
         throw new TimelineAPIError(`Request timeout after ${this.timeoutMs}ms`);
       }
       throw new NetworkError('Unable to reach obs-api');
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
     }
   }
 
   /** Every observation, digest and insight, plus the KB commits that add
-   *  none of them. The whole history is ~20k items (a few MB). */
-  async getHistory(opts: { from?: string; to?: string; maxCommits?: number } = {}): Promise<DoltTimelineEvent[]> {
+   *  none of them. The whole history is ~20k items (a few MB).
+   *
+   *  The items come back in ~2-3 s, the commits (~10 pages) take longer:
+   *  `onItems` is called with the item cards as soon as they are there, so
+   *  the timeline can show them while the commits are still loading. */
+  async getHistory(
+    opts: { from?: string; to?: string; maxCommits?: number; onItems?: (events: DoltTimelineEvent[]) => void; signal?: AbortSignal } = {},
+  ): Promise<DoltTimelineEvent[]> {
     const q = new URLSearchParams();
     if (opts.from) q.set('from', opts.from);
     if (opts.to) q.set('to', opts.to);
-    const [items, commits] = await Promise.all([
-      this.getJson<KnowledgeItemRow[]>(`/history/knowledge?${q}`),
-      this.getCommits(opts),
-    ]);
+    const commitsP = this.getCommits(opts);
+    const items = placeDigests((await this.getJson<KnowledgeItemRow[]>(`/history/knowledge?${q}`, opts.signal)).map(itemToEvent));
+    opts.onItems?.(items);
+    const commits = await commitsP;
     const others = commits.filter((c) => !(c.added ?? []).some((a) => a.ontologyClass && ITEM_KINDS.has(a.ontologyClass)));
     Logger.info(Logger.Categories.DATA, 'Dolt history loaded', { items: items.length, commits: others.length });
-    return [...placeDigests(items.map(itemToEvent)), ...others.map(toEvent)];
+    return [...items, ...others.map(toEvent)];
   }
 
-  /** KB commits newest-first, 500 per request (the API maximum). */
-  private async getCommits(opts: { from?: string; to?: string; maxCommits?: number }): Promise<HistoryEventRow[]> {
+  /** KB commits newest-first, 500 per request (the API maximum); the first
+   *  page alone, then the rest PARALLEL pages at a time (sequentially it was
+   *  ~2 s a page, ~20 s in all). Stops at the first short page. */
+  private async getCommits(opts: { from?: string; to?: string; maxCommits?: number; signal?: AbortSignal }): Promise<HistoryEventRow[]> {
     const max = opts.maxCommits ?? 5000;
     const page = 500;
-    const rows: HistoryEventRow[] = [];
-    for (let offset = 0; offset < max; offset += page) {
+    const PARALLEL = 4;
+    const fetchPage = (offset: number) => {
       const q = new URLSearchParams({ limit: String(Math.min(page, max - offset)), offset: String(offset) });
       if (opts.from) q.set('from', opts.from);
       if (opts.to) q.set('to', opts.to);
-      const data = await this.getJson<HistoryEventRow[]>(`/history/events?${q}`);
-      rows.push(...data);
-      if (data.length < page) break;
+      return this.getJson<HistoryEventRow[]>(`/history/events?${q}`, opts.signal);
+    };
+    const rows: HistoryEventRow[] = [];
+    const first = await fetchPage(0);
+    rows.push(...first);
+    if (first.length < page) return rows;
+    for (let offset = page; offset < max; offset += page * PARALLEL) {
+      const offsets: number[] = [];
+      for (let o = offset; o < Math.min(max, offset + page * PARALLEL); o += page) offsets.push(o);
+      const pages = await Promise.all(offsets.map(fetchPage));
+      let done = false;
+      for (const p of pages) {
+        rows.push(...p);
+        if (p.length < page) { done = true; break; }
+      }
+      if (done) break;
     }
     return rows;
   }
