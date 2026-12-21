@@ -12,8 +12,10 @@ import {
   setDebugMode,
   setPerformanceProfilingEnabled,
   setShowThinnedCards,
-  openDetailsForEvent
+  openDetailsForEvent,
+  setAutoDrift
 } from '../slices/uiSlice';
+import { updateAnimationPreferences } from './preferencesIntents';
 import { setMarkerPosition, setCurrentPosition } from '../slices/timelineSlice';
 import { updateCameraPreferences, updateMarkerPositionPreferences } from './preferencesIntents';
 import { getFirstEventPosition, calculateEventZPositionWithIndex } from '../../utils/timeline/timelineCalculations';
@@ -52,6 +54,13 @@ export const jumpToEvent = createAsyncThunk<
     const index = sorted.findIndex((e) => e.id === eventId);
     if (index < 0) return false;
     const event = sorted[index];
+    // Stop playback: it would carry the marker away from the card at once.
+    // (Through the preference too: usePreferencesMigration re-applies the saved
+    // autoDrift whenever any preference changes.)
+    if (getState().ui.autoDrift || getState().preferences.autoDrift) {
+      dispatch(setAutoDrift(false));
+      await dispatch(updateAnimationPreferences({ autoDrift: false }));
+    }
     const z = calculateEventZPositionWithIndex(
       event, index, sorted[0].timestamp.getTime(), sorted[sorted.length - 1].timestamp.getTime(), sorted.length,
     );

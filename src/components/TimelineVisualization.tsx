@@ -20,7 +20,8 @@ import {
   setLoading,
   setError
 } from '../store/slices/timelineSlice';
-import { selectCard, hoverCard, updateTimelinePosition } from '../store/intents/uiIntents';
+import { selectCard, hoverCard, updateTimelinePosition, jumpToEvent } from '../store/intents/uiIntents';
+import { DoltRepositoryService } from '../data/services/DoltRepositoryService';
 import { updateRepositoryPreferences } from '../store/intents/preferencesIntents';
 import { calculateTimelineLength } from '../utils/timeline/timelineCalculations';
 
@@ -135,6 +136,36 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
   // Track if we've already added this repo to recent list
   const hasAddedToRecentRef = useRef(false);
 
+  // ?focus=<id> (the dashboard's "show in timeline"): once the card is
+  // loaded, jump to it and open its details. The id may be a legacy id (the
+  // dashboard lists digests by theirs); obs-api resolves it to the card's id.
+  // Read once, then dropped from the URL so a reload starts free.
+  const focusRef = useRef<{ id: string; resolved?: string; done: boolean } | null>(
+    (() => {
+      const id = new URLSearchParams(window.location.search).get('focus');
+      return id ? { id, done: false } : null;
+    })(),
+  );
+  useEffect(() => {
+    const f = focusRef.current;
+    if (!f || f.done || timelineData.events.length === 0) return;
+    const tryJump = async () => {
+      if (!f.resolved) {
+        const direct = timelineData.events.some((e) => e.id === f.id);
+        f.resolved = direct ? f.id : await new DoltRepositoryService().getItem(f.id).then((d) => d.id).catch(() => f.id);
+      }
+      if (f.done) return;
+      const ok = await dispatch(jumpToEvent(f.resolved)).unwrap().catch(() => false);
+      if (ok) {
+        f.done = true;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('focus');
+        window.history.replaceState(null, '', url.toString());
+      }
+    };
+    void tryJump();
+  }, [timelineData.events, dispatch]);
+
   // Sync timeline data with Redux state
   useEffect(() => {
     if (timelineData.events.length > 0) {
@@ -224,16 +255,12 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
   }, [selectedCardId, hoveredCardId]);
 
   // Card interaction handlers - now dispatch to Redux
+  // Selecting a card does not move the camera: re-targeting it on the card
+  // panned the view, the clicked card slid out from under the pointer and the
+  // hover that keeps it open was lost. (jumpToEvent still moves the camera on
+  // purpose, for cards far along the axis.)
   const handleSelectCard = useCallback((id: string | null) => {
-    if (id && cardPositionsRef.current.has(id)) {
-      const position = cardPositionsRef.current.get(id)!;
-      dispatch(selectCard({
-        cardId: id,
-        position: { x: position.x, y: position.y, z: position.z }
-      }));
-    } else {
-      dispatch(setSelectedCardId(id));
-    }
+    dispatch(setSelectedCardId(id));
   }, [dispatch]);
 
   const handleHoverCard = useCallback((id: string | null) => {
