@@ -140,7 +140,7 @@ export const purgeAndReloadTimeline = createAsyncThunk<
       // Purge the cache on the server
       const purgeEndpoint = hard ? '/purge/hard' : '/purge';
       const purgeResponse = await fetch(
-        `http://localhost:3030/api/v1${purgeEndpoint}?repository=${encodeURIComponent(repoUrl)}`,
+        `http://localhost:3040/api/v1${purgeEndpoint}?repository=${encodeURIComponent(repoUrl)}`,
         { method: 'POST' }
       );
 

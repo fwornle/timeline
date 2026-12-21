@@ -45,7 +45,7 @@ npm run build:server  # Should complete without errors
 npm run dev
 
 # Alternative: Start individually
-npm run server  # Backend only (port 3030)
+npm run server  # Backend only (port 3040)
 npm run start   # Frontend only (port 3001)
 ```
 
@@ -53,11 +53,11 @@ npm run start   # Frontend only (port 3001)
 
 ```bash
 # Create .env file for backend
-echo "PORT=3030" > .env
+echo "PORT=3040" > .env
 echo "NODE_ENV=development" >> .env
 
 # Create .env.local for frontend
-echo "VITE_API_BASE_URL=http://localhost:3030" > .env.local
+echo "VITE_API_BASE_URL=http://localhost:3040" > .env.local
 echo "VITE_DEBUG_MODE=true" >> .env.local
 ```
 
@@ -636,7 +636,7 @@ cat .timeline-cache/repo-name.spec.json
 #### **Port Conflicts**
 - Application auto-detects available ports
 - Frontend: 3001 → 3002 → 3003
-- Backend: 3030 → 3031 → 3032
+- Backend: 3040 → 3041 → 3042
 
 #### **WebGL Issues**
 - Ensure hardware acceleration is enabled

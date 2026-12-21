@@ -14,8 +14,10 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      // The timeline's own server (server.mjs): git/spec history, calendar
+      // (holidays). Must match its TIMELINE_API_PORT.
       '/api': {
-        target: 'http://localhost:3030',
+        target: process.env.TIMELINE_API_URL ?? 'http://localhost:3040',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path

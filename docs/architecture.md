@@ -660,7 +660,7 @@ The application implements a sophisticated viewport culling system to handle lar
 1. **Prerequisites**: Node.js 18+, Git, modern browser with WebGL
 2. **Installation**: `npm install` for dependencies
 3. **Development**: `npm run dev` starts both frontend and backend
-4. **Ports**: Frontend (3001), Backend (3030), with automatic port detection
+4. **Ports**: Frontend (3001), Backend (3040), with automatic port detection
 
 ### Build Process
 1. **Development Build**: Vite dev server with HMR

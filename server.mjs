@@ -25,7 +25,9 @@ try {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3030;
+// 3040 by default (3030-3033 are coding-services' on machines running
+// coding); TIMELINE_API_PORT overrides.
+const PORT = Number(process.env.TIMELINE_API_PORT) || 3040;
 const API_PREFIX = '/api/v1';
 
 // Handle uncaught errors gracefully

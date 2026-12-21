@@ -142,7 +142,7 @@ dispatch(toggleDroneMode());
 
 ### Base URL
 ```
-http://localhost:3030/api/v1
+http://localhost:3040/api/v1
 ```
 
 ### Health Check
