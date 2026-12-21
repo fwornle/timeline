@@ -1,19 +1,31 @@
-# Dolt / Knowledge-Base History Source
+# Dolt / Knowledge-Base Source
 
-The timeline can visualize the coding knowledge base's Dolt commit history
-as a second event source, next to the existing git and spec sources. It is
-opt-in: the default experience (a git repository URL) is unchanged.
+With `?source=dolt` the timeline shows the coding knowledge base instead of a git
+repository: every observation, digest and insight is a card at its own date, and
+curved arrows link each digest to the observations it was built from and each
+insight to its digests. The user guide, with all controls, is on the coding docs
+site: [Knowledge Timeline](https://fwornle.github.io/coding/knowledge-bases/timeline/).
+
+![A digest opened in the sidebar, with its source observations and the insight that used it](images/kb-digest.png)
 
 ## Enabling the mode
 
-- Click **"View coding KB history (Dolt)"** on the welcome screen, or
-- Open the app with the `?source=dolt` query parameter:
-  `http://localhost:3001/?source=dolt`.
+- Open `http://localhost:3001/?source=dolt`, or
+- click the card-stack icon (or **Open in timeline**) in the coding dashboard, or
+- click **"View coding KB history (Dolt)"** on the welcome screen.
 
-In Dolt mode the app treats the knowledge base as the "repository"
-(`dolt://knowledge`) and loads commits from the observations API instead of
-from a git server. A stale `dolt://` value in the saved preferences is
-ignored, so it can never hide the welcome screen.
+The knowledge base is the "repository" (`dolt://knowledge`); the settings dialog
+shows it read-only and needs no URL. A `dolt://` value in the saved preferences of a
+plain git session is ignored, so it can never hide the welcome screen.
+
+URL parameters:
+
+| Parameter | Effect |
+|---|---|
+| `focus=<id>` | open at that card: jump, pause playback, open its details (legacy digest ids are resolved through obs-api) |
+| `theme=light\|dark\|system` | adopt that theme as the saved setting |
+
+Both are removed from the URL once applied.
 
 ## Data flow
 
@@ -31,10 +43,21 @@ The timeline never opens the Dolt database directly — it is a thin client to
 
 ## API contract
 
-Both endpoints live on `obs-api` (the coding repo, `lib/kb/history-routes.mjs`)
-and are backed by `DoltPersistence.commitLog` / `commitDetail`.
+The routes live on `obs-api` (the coding repo, `lib/kb/history-routes.mjs`).
 
-### `GET /history/events?from=&to=&limit=&includeEmpty=`
+### `GET /history/knowledge?from=&to=&kinds=&limit=`
+
+Every observation, digest and insight at its own date, each with the ids it was
+built from (`derivedFrom` / `synthesizedFrom` edges). The default is everything:
+~20k rows, a few MB.
+
+### `GET /history/entity/:id`
+
+One item in full plus what was built from it. Also resolves a legacy id to the
+item's id (used by `?focus=`).
+
+
+### `GET /history/events?from=&to=&limit=&offset=&includeEmpty=`
 
 Newest-first commit rows with per-commit entity diff counts.
 
@@ -73,17 +96,38 @@ Sanitization rules (enforced server-side):
 
 ## What the UI shows
 
-- **3D cards**: emerald "KB COMMIT" cards with the commit message, entity
-  counts and committer.
-- **Sidebar** (`DoltDetailsView`): a readable headline (the full Intent
-  sentence for observations, the entity name otherwise), formatted
-  descriptions — observation `Intent/Approach/Artifacts/Result` fields,
-  insight markdown headings and bullets, digest prose — plus agent/project/
-  quality metadata and files touched. The commit hash is demoted to a
-  footer line.
-- **Metrics plot**: in Dolt mode the series show entity changes instead of
-  lines/files — cumulative changes, per-interval changes and commit count,
-  with labels switched accordingly.
+![The same view in dark mode, sidebar closed](images/kb-overview-dark.png)
+
+- **Cards**: observations (green) in the outer lane on one side of the axis,
+  digests (violet) on the other, insights (amber) beyond the digests
+  (`utils/doltLayout.ts`). A digest sits at its latest source observation, the end
+  of the work it summarises. KB commits that add none of these are cards in the
+  inner lanes.
+- **Arrows** (`TimelineEvents.tsx`): violet observation → digest, amber
+  digest → insight, for every pair whose two cards are rendered. They fade towards
+  both ends of the rendered stretch; the selected or hovered card's arrows are
+  stronger. In play mode a digest or insight the now plane passes lights up its
+  arrows, which fade back within 3 s.
+- **Sidebar** (`DoltDetailsView`): observation fields (Intent, Approach,
+  Artifacts, Result), digest prose, insight markdown, metadata, and the lineage
+  lists (*Built from*, *Digested into*, *Used by*) whose entries jump to that card.
+- **View**: the projection is shifted (`SidebarViewShift.tsx`) so the scene is
+  centred in the area right of the sidebar, open or not; selecting a card does
+  not move the camera, so the card stays under the pointer.
+- **Theme**: the top-bar button steps System → Dark → Light; panels, scene and
+  accent colours follow it.
+- **Metrics strip**: entity changes per interval, cumulative changes and commit
+  count instead of lines/files.
+
+![An insight with the digests it was built from](images/kb-insight.png)
+
+## Loading
+
+`DoltRepositoryService.getHistory` fetches `/history/knowledge` (all items, ~4 s)
+and calls `onItems` with them, so cards appear at once; the commit pages
+(`/history/events`, 500 each) load in parallel behind them and are merged in
+after 20-30 s. A new load (reload button) aborts one still running, and a caller
+waiting on the aborted load receives the new load's result.
 
 ## Known limitations
 
