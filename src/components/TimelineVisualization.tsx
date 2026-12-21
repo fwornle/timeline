@@ -43,7 +43,7 @@ const LoadingView: React.FC<{
     spec?: { isLoading?: boolean };
   };
 }> = ({ sources = { git: { isLoading: true }, spec: { isLoading: true } } }) => (
-  <div className="h-full flex items-center justify-center bg-light">
+  <div className="h-full flex items-center justify-center bg-body-tertiary">
     <div className="text-center space-y-4">
       <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       <p className="text-xl font-medium">Loading timeline data...</p>
@@ -60,7 +60,7 @@ const ErrorView: React.FC<{
   onRetryAll: (e: React.MouseEvent) => void;
   onUseMockData?: () => void;
 }> = React.memo(({ onRetryAll, onUseMockData }) => (
-  <div className="h-full flex items-center justify-center bg-light">
+  <div className="h-full flex items-center justify-center bg-body-tertiary">
     <div className="text-center space-y-4 max-w-lg px-4">
       <p className="text-danger text-xl">Error loading timeline data</p>
 
@@ -404,8 +404,8 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
   // Render the appropriate view
   if (showWelcome) {
     return (
-      <div className="h-full flex items-center justify-center bg-light">
-        <div className="text-center max-w-md px-6 py-8 bg-white rounded-xl shadow-lg">
+      <div className="h-full flex items-center justify-center bg-body-tertiary">
+        <div className="text-center max-w-md px-6 py-8 bg-body rounded-xl shadow-lg">
           <h2 className="text-2xl font-bold mb-4">Welcome to Timeline</h2>
           <p className="mb-6">
             Please enter a Git repository URL in the settings to visualize its history.
@@ -421,16 +421,16 @@ export const TimelineVisualization = React.forwardRef<TimelineVisualizationRef, 
           >
             View coding KB history (Dolt)
           </button>
-          <div className="bg-light p-4 rounded-lg text-left text-sm">
+          <div className="bg-body-tertiary p-4 rounded-lg text-left text-sm">
             <p className="mb-3 font-medium">Supported formats:</p>
             <ul className="space-y-2">
               <li>
                 <span>HTTPS: </span>
-                <code className="px-1.5 py-0.5 bg-light rounded">https://github.com/username/repo.git</code>
+                <code className="px-1.5 py-0.5 bg-body-secondary rounded">https://github.com/username/repo.git</code>
               </li>
               <li>
                 <span>SSH: </span>
-                <code className="px-1.5 py-0.5 bg-light rounded">git@github.com:username/repo.git</code>
+                <code className="px-1.5 py-0.5 bg-body-secondary rounded">git@github.com:username/repo.git</code>
               </li>
             </ul>
           </div>

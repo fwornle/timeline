@@ -174,6 +174,50 @@ export const colors = {
 };
 
 // CSS variable mappings for easy integration
+/**
+ * Theme-aware colours for inline styles: each is a CSS variable that
+ * index.css defines for both themes (data-theme on <html>), so a component
+ * using these follows the System/Light/Dark switch without re-rendering.
+ */
+export const themed = {
+  bg: 'var(--tl-bg)',
+  chromeBg: 'var(--tl-chrome-bg)',
+  chromeBorder: 'var(--tl-chrome-border)',
+  chromeText: 'var(--tl-chrome-text)',
+  chromeMuted: 'var(--tl-chrome-muted)',
+  btnBorder: 'var(--tl-btn-border)',
+  btnText: 'var(--tl-btn-text)',
+  btnHoverBg: 'var(--tl-btn-hover-bg)',
+  btnHoverBorder: 'var(--tl-btn-hover-border)',
+  panel: 'var(--tl-panel)',
+  panelBorder: 'var(--tl-panel-border)',
+  panelDivider: 'var(--tl-panel-divider)',
+  inset: 'var(--tl-inset)',
+  well: 'var(--tl-well)',
+  border: 'var(--tl-border)',
+  codeBg: 'var(--tl-code-bg)',
+  textStrong: 'var(--tl-text-strong)',
+  text: 'var(--tl-text)',
+  textMuted: 'var(--tl-text-muted)',
+  textFaint: 'var(--tl-text-faint)',
+  link: 'var(--tl-link)',
+  added: 'var(--tl-added)',
+  modified: 'var(--tl-modified)',
+  removed: 'var(--tl-removed)',
+  kindObservation: 'var(--tl-kind-observation)',
+  kindDigest: 'var(--tl-kind-digest)',
+  kindInsight: 'var(--tl-kind-insight)',
+  sceneTop: 'var(--tl-scene-top)',
+  sceneBottom: 'var(--tl-scene-bottom)',
+  chartText: 'var(--tl-chart-text)',
+  chartFrame: 'var(--tl-chart-frame)',
+  chartFrameBorder: 'var(--tl-chart-frame-border)',
+} as const;
+
+/** `color` at `percent` opacity; works for CSS variables as well as literals. */
+export const fade = (color: string, percent: number): string =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+
 export const cssVariables = {
   '--color-primary-50': colors.primary[50],
   '--color-primary-100': colors.primary[100],

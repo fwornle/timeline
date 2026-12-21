@@ -125,7 +125,7 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
         }}
       >
         <Modal.Title style={{
-          color: 'var(--color-primary-700)',
+          color: 'var(--tl-text-strong)',
           fontWeight: '600',
           fontSize: '1.25rem'
         }}>
@@ -225,9 +225,9 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
               value={prefs.theme || 'system'}
               onChange={handleChange}
             >
+              <option value="system">System (follows the OS)</option>
               <option value="light">Light</option>
               <option value="dark">Dark</option>
-              <option value="system">System</option>
             </Form.Select>
           </Form.Group>
 
@@ -308,15 +308,15 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
           className="btn"
           style={{
             backgroundColor: 'transparent',
-            border: '1px solid var(--color-primary-400)',
-            color: 'var(--color-primary-700)',
+            border: '1px solid var(--tl-btn-border)',
+            color: 'var(--tl-btn-text)',
             borderRadius: '6px',
             padding: '0.5rem 1rem',
             marginRight: '0.5rem',
             transition: 'all 0.2s ease'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--color-primary-100)';
+            e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.backgroundColor = 'transparent';

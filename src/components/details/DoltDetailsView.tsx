@@ -4,18 +4,21 @@ import { parseDescription, observationTitle, type DescriptionBlock } from '../..
 import { DoltRepositoryService, type DoltCommitDetail, type DoltCommitEntity, type KnowledgeItemDetail } from '../../data/services/DoltRepositoryService';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { jumpToEvent } from '../../store/intents/uiIntents';
+import { themed, fade } from '../../config/colors';
 
 const service = new DoltRepositoryService();
 
 const C = {
-  text: '#e2e8f0',
-  muted: '#94a3b8',
-  faint: '#64748b',
-  border: 'rgba(71, 85, 105, 0.5)',
-  panel: 'rgba(30, 41, 59, 0.7)',
-  added: '#34d399',
-  modified: '#fbbf24',
-  removed: '#f87171',
+  text: themed.text,
+  strong: themed.textStrong,
+  muted: themed.textMuted,
+  faint: themed.textFaint,
+  border: themed.border,
+  panel: themed.inset,
+  link: themed.link,
+  added: themed.added,
+  modified: themed.modified,
+  removed: themed.removed,
 };
 
 const CHANGE = {
@@ -35,16 +38,16 @@ const COMMITTER_LABEL: Record<string, string> = {
 };
 
 const KIND_COLOR: Record<string, string> = {
-  Observation: '#34d399',
-  Digest: '#c084fc',
-  Insight: '#fbbf24',
+  Observation: themed.kindObservation,
+  Digest: themed.kindDigest,
+  Insight: themed.kindInsight,
 };
 
 /** `code` spans and **bold** inside a line. */
 function inline(text: string): React.ReactNode[] {
   return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) => {
     if (part.startsWith('`')) {
-      return <code key={i} style={{ background: 'rgba(15,23,42,0.8)', padding: '1px 5px', borderRadius: 4, fontSize: '0.85em', wordBreak: 'break-all' }}>{part.slice(1, -1)}</code>;
+      return <code key={i} style={{ background: themed.codeBg, padding: '1px 5px', borderRadius: 4, fontSize: '0.85em', wordBreak: 'break-all' }}>{part.slice(1, -1)}</code>;
     }
     if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
     return <React.Fragment key={i}>{part}</React.Fragment>;
@@ -59,12 +62,12 @@ const Description: React.FC<{ text: string }> = ({ text }) => {
         if (b.kind === 'field') {
           return (
             <p key={i} style={{ margin: '0 0 10px' }}>
-              <strong style={{ color: '#fff' }}>{b.label}:</strong> {inline(b.text)}
+              <strong style={{ color: C.strong }}>{b.label}:</strong> {inline(b.text)}
             </p>
           );
         }
         if (b.kind === 'heading') {
-          return <h5 key={i} style={{ margin: '14px 0 6px', fontSize: 13, fontWeight: 700, color: '#fff' }}>{b.text}</h5>;
+          return <h5 key={i} style={{ margin: '14px 0 6px', fontSize: 13, fontWeight: 700, color: C.strong }}>{b.text}</h5>;
         }
         if (b.kind === 'bullet') {
           return <div key={i} style={{ margin: '0 0 4px', paddingLeft: 16, textIndent: -12 }}>• {inline(b.text)}</div>;
@@ -76,7 +79,7 @@ const Description: React.FC<{ text: string }> = ({ text }) => {
 };
 
 const Pill: React.FC<{ children: React.ReactNode; color?: string }> = ({ children, color = C.muted }) => (
-  <span style={{ display: 'inline-block', fontSize: 11, padding: '1px 8px', borderRadius: 999, border: `1px solid ${color}55`, color, marginRight: 6 }}>
+  <span style={{ display: 'inline-block', fontSize: 11, padding: '1px 8px', borderRadius: 999, border: `1px solid ${fade(color, 33)}`, color, marginRight: 6 }}>
     {children}
   </span>
 );
@@ -107,14 +110,14 @@ const LinkList: React.FC<{
             </div>
           );
         }
-        const color = KIND_COLOR[e.kind] ?? '#60a5fa';
+        const color = KIND_COLOR[e.kind] ?? C.link;
         return (
           <button
             key={id}
             type="button"
             data-testid={itemTestId}
             onClick={() => dispatch(jumpToEvent(e.id))}
-            style={{ display: 'block', width: '100%', textAlign: 'left', background: `${color}14`, border: `1px solid ${color}59`, borderRadius: 6, padding: '6px 8px', marginBottom: 4, cursor: 'pointer', color: C.text, fontSize: 12 }}
+            style={{ display: 'block', width: '100%', textAlign: 'left', background: fade(color, 8), border: `1px solid ${fade(color, 35)}`, borderRadius: 6, padding: '6px 8px', marginBottom: 4, cursor: 'pointer', color: C.text, fontSize: 12 }}
           >
             <span style={{ color }}>{e.kind} → </span>
             {e.title.slice(0, 110)}
@@ -164,7 +167,7 @@ const KnowledgeItemView: React.FC<{ event: DoltTimelineEvent }> = ({ event }) =>
       <div style={{ fontSize: 11, letterSpacing: 1, color, fontWeight: 700, marginBottom: 6 }}>
         KNOWLEDGE BASE · {event.kind.toUpperCase()}
       </div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: C.strong, margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
         {event.title}
       </h2>
       <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>
@@ -227,7 +230,7 @@ const EntityCard: React.FC<{ e: DoltCommitEntity }> = ({ e }) => {
         {i.quality && <Pill>quality: {i.quality}</Pill>}
       </div>
       {e.ontologyClass !== 'Observation' && (
-        <div style={{ fontSize: 14, fontWeight: 600, color: '#fff', marginBottom: 4, wordBreak: 'break-word' }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: C.strong, marginBottom: 4, wordBreak: 'break-word' }}>
           {titleOf(e) ?? 'Untitled entity'}
         </div>
       )}
@@ -244,7 +247,7 @@ const EntityCard: React.FC<{ e: DoltCommitEntity }> = ({ e }) => {
       {i.observationIds && i.observationIds.length > 0 && (
         <div style={{ marginTop: 8, fontSize: 12, color: C.muted }}>
           Consolidates {i.sourceCount ?? i.observationIds.length} observation{(i.sourceCount ?? i.observationIds.length) === 1 ? '' : 's'}
-          <button type="button" onClick={() => setOpen(!open)} style={{ marginLeft: 8, background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', fontSize: 12, padding: 0 }}>
+          <button type="button" onClick={() => setOpen(!open)} style={{ marginLeft: 8, background: 'none', border: 'none', color: C.link, cursor: 'pointer', fontSize: 12, padding: 0 }}>
             {open ? 'hide ids' : 'show ids'}
           </button>
           {open && i.observationIds.map((id) => (
@@ -306,7 +309,7 @@ const CommitView: React.FC<{ event: DoltTimelineEvent }> = ({ event }) => {
       <div style={{ fontSize: 11, letterSpacing: 1, color: C.muted, fontWeight: 700, marginBottom: 6 }}>
         KNOWLEDGE BASE · {what.toUpperCase()}
       </div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: C.strong, margin: '0 0 8px', lineHeight: 1.3, wordBreak: 'break-word' }}>
         {headline(event, detail)}
       </h2>
       <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>

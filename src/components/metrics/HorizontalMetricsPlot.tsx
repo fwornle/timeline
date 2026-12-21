@@ -9,6 +9,7 @@ import {
   positionToTimestamp,
 } from '../../utils/metrics/codeMetrics';
 import { metricsConfig } from '../../config';
+import { themed } from '../../config/colors';
 import { DEFAULT_TIMEZONE } from '../../config/timezones';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { 
@@ -342,9 +343,9 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
       className={`${className}`}
       style={{
         height: `${actualHeight}px`,
-        backgroundColor: 'rgba(15, 23, 42, 0.98)',
+        backgroundColor: themed.panel,
         backdropFilter: 'blur(12px)',
-        borderBottom: isExpanded ? '1px solid rgba(71, 85, 105, 0.4)' : 'none',
+        borderBottom: isExpanded ? `1px solid ${themed.panelBorder}` : 'none',
         transform: isExpanded ? 'translateY(0)' : `translateY(-${actualHeight - metricsConfig.layout.compactHeight}px)`,
         transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         zIndex: 1000,
@@ -357,7 +358,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
         className="px-4 py-2 flex items-center justify-between"
         style={{
           height: `${metricsConfig.layout.headerHeight}px`,
-          borderBottom: isExpanded ? '1px solid rgba(71, 85, 105, 0.2)' : 'none',
+          borderBottom: isExpanded ? `1px solid ${themed.panelDivider}` : 'none',
         }}
       >
         <div className="flex items-center gap-3">
@@ -398,8 +399,10 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
         {/* SVG Chart */}
         <div 
           ref={svgContainerRef}
-          className="w-full h-full rounded overflow-x-auto overflow-y-hidden bg-slate-900/20 border border-slate-700/30 relative"
-          style={{ 
+          className="w-full h-full rounded overflow-x-auto overflow-y-hidden border relative"
+          style={{
+            backgroundColor: themed.chartFrame,
+            borderColor: themed.chartFrameBorder,
             scrollbarWidth: 'thin',
             scrollbarColor: 'rgba(71, 85, 105, 0.5) transparent'
           }}
@@ -896,7 +899,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
             style={{
               backgroundColor: visibleMetrics.includes('linesOfCode')
                 ? metricsConfig.colors.linesOfCode.line
-                : 'rgba(71, 85, 105, 0.5)',
+                : 'rgba(100, 116, 139, 0.85)',
               fontSize: '8px',
               height: '16px'
             }}
@@ -909,7 +912,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
             style={{
               backgroundColor: visibleMetrics.includes('totalFiles')
                 ? metricsConfig.colors.totalFiles.line
-                : 'rgba(71, 85, 105, 0.5)',
+                : 'rgba(100, 116, 139, 0.85)',
               fontSize: '8px',
               height: '16px'
             }}
@@ -922,7 +925,7 @@ export const HorizontalMetricsPlot: React.FC<HorizontalMetricsPlotProps> = ({
             style={{
               backgroundColor: visibleMetrics.includes('commitCount')
                 ? metricsConfig.colors.commitCount.line
-                : 'rgba(71, 85, 105, 0.5)',
+                : 'rgba(100, 116, 139, 0.85)',
               fontSize: '8px',
               height: '16px'
             }}

@@ -5,6 +5,7 @@ import { TimelineAxis } from './TimelineAxis';
 import { ViewportFilteredEvents } from './ViewportFilteredEvents';
 import { TimelineDriftController } from './TimelineDriftController';
 import { SidebarViewOffset } from './SidebarViewOffset';
+import { useResolvedTheme } from '../../context/ThemeProvider';
 import type { TimelineEvent } from '../../data/types/TimelineEvent';
 import { Vector3 } from 'three';
 import { useCallback, useEffect, useMemo } from 'react';
@@ -46,6 +47,12 @@ export interface TimelineSceneProps {
   disableCameraControls?: boolean;
 }
 
+/** Scene colours the 3D objects need as values (CSS variables do not reach WebGL). */
+const SCENE = {
+  dark: { axis: '#aaaaaa', gridCell: '#000000', gridSection: '#2080ff' },
+  light: { axis: '#64748b', gridCell: '#cbd5e1', gridSection: '#60a5fa' },
+} as const;
+
 export const TimelineScene: React.FC<TimelineSceneProps> = ({
   events,
   selectedCardId,
@@ -65,6 +72,7 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
 }) => {
   const logger = useLogger({ component: 'TimelineScene', topic: 'ui' });
   const dispatch = useAppDispatch();
+  const scene = SCENE[useResolvedTheme()];
   
   // Get states from Redux
   const isMarkerDragging = useAppSelector(state => state.ui.isMarkerDragging);
@@ -172,7 +180,7 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
       <Canvas
         shadows
         camera={{ position: [-35, 30, -50], fov: 45 }}
-        style={{ background: 'linear-gradient(to bottom, #0f172a, #1e293b)', height: '100%' }}
+        style={{ background: 'linear-gradient(to bottom, var(--tl-scene-top), var(--tl-scene-bottom))', height: '100%' }}
         onWheel={() => {
           // Wheel events are handled by OrbitControls
           // Removed debug logging to reduce console spam
@@ -223,7 +231,7 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
           endDate={endDate}
           length={timelineLength}
           tickInterval={Math.max(5, timelineLength / 20)}
-          color="#aaaaaa"
+          color={scene.axis}
           currentPosition={currentPosition}
           onPositionChange={onMarkerPositionChange}
           onMarkerDragStateChange={(isDragging) => {
@@ -259,6 +267,8 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
           fadeStrength={1.5}
           fadeDistance={100}
           position={[0, -0.01, 0]}
+          cellColor={scene.gridCell}
+          sectionColor={scene.gridSection}
           infiniteGrid={true}
           followCamera={false}
         />
