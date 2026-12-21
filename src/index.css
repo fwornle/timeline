@@ -148,17 +148,47 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Professional theme classes */
-body.theme-light {
-  background-color: var(--color-surface-light) !important;
-  color: var(--color-text-primary-light) !important;
-}
+/*
+ * Theme tokens. ThemeProvider sets data-theme="light|dark" on <html> (System
+ * resolves against the OS and follows it live); components use these --tl-*
+ * tokens instead of fixed colours. The older --color-*-light names are the
+ * "current surface/text" variables some components already use, so they swap
+ * with the theme as well.
+ */
+:root[data-theme='dark'] {
+  --tl-bg: #0f172a;
+  --tl-chrome-bg: #1e293b;
+  --tl-chrome-border: #334155;
+  --tl-chrome-text: #f8fafc;
+  --tl-chrome-muted: #cbd5e1;
+  --tl-btn-border: #94a3b8;
+  --tl-btn-text: #f1f5f9;
+  --tl-btn-hover-bg: #334155;
+  --tl-btn-hover-border: #cbd5e1;
+  --tl-panel: rgba(15, 23, 42, 0.98);
+  --tl-panel-border: rgba(71, 85, 105, 0.4);
+  --tl-panel-divider: rgba(71, 85, 105, 0.2);
+  --tl-inset: rgba(30, 41, 59, 0.7);
+  --tl-well: #0f172a;
+  --tl-border: rgba(71, 85, 105, 0.5);
+  --tl-code-bg: rgba(15, 23, 42, 0.8);
+  --tl-text-strong: #ffffff;
+  --tl-text: #e2e8f0;
+  --tl-text-muted: #94a3b8;
+  --tl-text-faint: #64748b;
+  --tl-link: #60a5fa;
+  --tl-added: #34d399;
+  --tl-modified: #fbbf24;
+  --tl-removed: #f87171;
+  --tl-kind-observation: #34d399;
+  --tl-kind-digest: #c084fc;
+  --tl-kind-insight: #fbbf24;
+  --tl-scene-top: #0f172a;
+  --tl-scene-bottom: #1e293b;
+  --tl-chart-text: #f1f5f9;
+  --tl-chart-frame: rgba(15, 23, 42, 0.2);
+  --tl-chart-frame-border: rgba(51, 65, 85, 0.3);
 
-body.theme-dark {
-  background-color: var(--color-surface-dark) !important;
-  color: var(--color-text-primary-dark) !important;
-
-  /* Update CSS variables for dark theme */
   --color-text-primary-light: var(--color-text-primary-dark);
   --color-text-secondary-light: var(--color-text-secondary-dark);
   --color-surface-light: var(--color-surface-dark);
@@ -166,27 +196,46 @@ body.theme-dark {
   --color-border-light: var(--color-border-dark);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: var(--color-text-primary-dark);
-    background-color: var(--color-surface-dark);
-  }
-
-  h1, h2, h3 {
-    color: var(--color-text-primary-dark);
-  }
-
-  button {
-    background-color: var(--color-primary-600);
-  }
-  button:hover {
-    background-color: var(--color-primary-500);
-  }
+:root[data-theme='light'] {
+  --tl-bg: #f8fafc;
+  --tl-chrome-bg: #ffffff;
+  --tl-chrome-border: #e2e8f0;
+  --tl-chrome-text: #0f172a;
+  --tl-chrome-muted: #475569;
+  --tl-btn-border: #94a3b8;
+  --tl-btn-text: #334155;
+  --tl-btn-hover-bg: #f1f5f9;
+  --tl-btn-hover-border: #64748b;
+  --tl-panel: rgba(255, 255, 255, 0.98);
+  --tl-panel-border: rgba(148, 163, 184, 0.5);
+  --tl-panel-divider: rgba(148, 163, 184, 0.3);
+  --tl-inset: rgba(241, 245, 249, 0.9);
+  --tl-well: #ffffff;
+  --tl-border: rgba(148, 163, 184, 0.5);
+  --tl-code-bg: rgba(226, 232, 240, 0.8);
+  --tl-text-strong: #0f172a;
+  --tl-text: #1e293b;
+  --tl-text-muted: #475569;
+  --tl-text-faint: #64748b;
+  --tl-link: #2563eb;
+  --tl-added: #059669;
+  --tl-modified: #b45309;
+  --tl-removed: #dc2626;
+  --tl-kind-observation: #059669;
+  --tl-kind-digest: #9333ea;
+  --tl-kind-insight: #b45309;
+  --tl-scene-top: #f8fafc;
+  --tl-scene-bottom: #e2e8f0;
+  --tl-chart-text: #334155;
+  --tl-chart-frame: rgba(241, 245, 249, 0.6);
+  --tl-chart-frame-border: rgba(148, 163, 184, 0.4);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: var(--color-text-primary-light);
-    background-color: var(--color-surface-light);
-  }
+body {
+  background-color: var(--tl-bg);
+  color: var(--tl-text);
+}
+
+h1, h2, h3 {
+  color: var(--tl-text-strong);
 }

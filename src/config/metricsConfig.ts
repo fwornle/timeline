@@ -2,6 +2,8 @@
  * Configuration for metrics visualization components
  */
 
+import { themed } from './colors';
+
 export const metricsConfig = {
   // Chart dimensions
   chart: {
@@ -47,7 +49,7 @@ export const metricsConfig = {
   // Typography
   typography: {
     axis: {
-      fill: '#f1f5f9', // Very light gray for excellent readability
+      fill: themed.chartText, // follows the theme
       fontSize: 11,
       fontFamily: 'system-ui',
       fontWeight: '500',
@@ -64,7 +66,7 @@ export const metricsConfig = {
       },
     },
     header: {
-      fill: '#f8fafc', // Almost white for header text
+      fill: themed.textStrong, // follows the theme
       fontSize: 13,
       fontWeight: '600',
     },

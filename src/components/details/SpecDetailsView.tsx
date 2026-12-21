@@ -1,7 +1,7 @@
 import React from 'react';
 import { SpecTimelineEvent } from '../../data/types/TimelineEvent';
 import { Logger } from '../../utils/logging/Logger';
-import { colors } from '../../config/colors';
+import { colors, themed } from '../../config/colors';
 
 interface SpecDetailsViewProps {
   event: SpecTimelineEvent;
@@ -34,33 +34,33 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
       <div className="space-y-2">
         <h4 
           className="text-sm font-medium" 
-          style={{ color: colors.text.secondary.dark }}
+          style={{ color: themed.textMuted }}
         >
           Tool Categories
         </h4>
         <div className="space-y-1">
           {categories.search > 0 && (
             <div className="flex justify-between text-sm">
-              <span style={{ color: colors.accent[400] }}>Search Tools:</span>
-              <span style={{ color: colors.text.primary.dark }}>{categories.search}</span>
+              <span style={{ color: themed.link }}>Search Tools:</span>
+              <span style={{ color: themed.textStrong }}>{categories.search}</span>
             </div>
           )}
           {categories.read > 0 && (
             <div className="flex justify-between text-sm">
               <span style={{ color: colors.success }}>Read Tools:</span>
-              <span style={{ color: colors.text.primary.dark }}>{categories.read}</span>
+              <span style={{ color: themed.textStrong }}>{categories.read}</span>
             </div>
           )}
           {categories.write > 0 && (
             <div className="flex justify-between text-sm">
               <span style={{ color: colors.warning }}>Write Tools:</span>
-              <span style={{ color: colors.text.primary.dark }}>{categories.write}</span>
+              <span style={{ color: themed.textStrong }}>{categories.write}</span>
             </div>
           )}
           {categories.action > 0 && (
             <div className="flex justify-between text-sm">
               <span style={{ color: colors.primary[400] }}>Action Tools:</span>
-              <span style={{ color: colors.text.primary.dark }}>{categories.action}</span>
+              <span style={{ color: themed.textStrong }}>{categories.action}</span>
             </div>
           )}
         </div>
@@ -75,7 +75,7 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
       <div className="space-y-2">
         <h4 
           className="text-sm font-medium" 
-          style={{ color: colors.text.secondary.dark }}
+          style={{ color: themed.textMuted }}
         >
           Specific Tools Used
         </h4>
@@ -84,8 +84,8 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
             .sort(([,a], [,b]) => b - a)
             .map(([tool, count]) => (
               <div key={tool} className="flex justify-between text-sm">
-                <span style={{ color: colors.text.secondary.dark }}>{tool}:</span>
-                <span style={{ color: colors.text.primary.dark }}>{count}</span>
+                <span style={{ color: themed.textMuted }}>{tool}:</span>
+                <span style={{ color: themed.textStrong }}>{count}</span>
               </div>
             ))
           }
@@ -101,7 +101,7 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
       <div className="space-y-2">
         <h4 
           className="text-sm font-medium" 
-          style={{ color: colors.text.secondary.dark }}
+          style={{ color: themed.textMuted }}
         >
           Workflow Patterns
         </h4>
@@ -135,7 +135,7 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
       <div className="space-y-2">
         <h4 
           className="text-sm font-medium" 
-          style={{ color: colors.text.secondary.dark }}
+          style={{ color: themed.textMuted }}
         >
           Development Phases
         </h4>
@@ -164,42 +164,42 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
       <div 
         className="rounded-lg p-8 border shadow-lg" 
         style={{ 
-          backgroundColor: colors.surface.elevated.dark,
-          borderColor: colors.border.dark
+          backgroundColor: themed.inset,
+          borderColor: themed.border
         }}
       >
         <h3 
           className="text-lg font-semibold mb-6" 
-          style={{ color: colors.text.primary.dark }}
+          style={{ color: themed.textStrong }}
         >
           Basic Information
         </h3>
         <div 
           className="p-4 rounded-md" 
           style={{
-            backgroundColor: colors.surface.dark,
-            border: `1px solid ${colors.border.dark}`
+            backgroundColor: themed.well,
+            border: `1px solid ${themed.border}`
           }}
         >
           <div className="space-y-3 text-sm">
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Timestamp:</span>
-              <span style={{ color: colors.text.primary.dark }}>
+              <span style={{ color: themed.textMuted }}>Timestamp:</span>
+              <span style={{ color: themed.textStrong }}>
                 {formatTimestamp(event.timestamp)}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Spec ID:</span>
+              <span style={{ color: themed.textMuted }}>Spec ID:</span>
               <span 
                 className="font-mono text-xs break-all ml-2" 
-                style={{ color: colors.accent[400] }}
+                style={{ color: themed.link }}
               >
                 {event.specId}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span style={{ color: colors.text.secondary.dark }}>Version:</span>
-              <span style={{ color: colors.text.primary.dark }}>
+              <span style={{ color: themed.textMuted }}>Version:</span>
+              <span style={{ color: themed.textStrong }}>
                 {event.version}
               </span>
             </div>
@@ -211,13 +211,13 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
       <div 
         className="rounded-lg p-8 border shadow-lg" 
         style={{ 
-          backgroundColor: colors.surface.elevated.dark,
-          borderColor: colors.border.dark
+          backgroundColor: themed.inset,
+          borderColor: themed.border
         }}
       >
         <h3 
           className="text-lg font-semibold mb-6" 
-          style={{ color: colors.text.primary.dark }}
+          style={{ color: themed.textStrong }}
         >
           Content
         </h3>
@@ -225,16 +225,16 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
           <div>
             <h4 
               className="text-sm font-medium mb-2" 
-              style={{ color: colors.text.secondary.dark }}
+              style={{ color: themed.textMuted }}
             >
               Title
             </h4>
             <div 
               className="p-4 rounded-md text-sm leading-relaxed" 
               style={{
-                backgroundColor: colors.surface.dark,
-                border: `1px solid ${colors.border.dark}`,
-                color: colors.text.primary.dark
+                backgroundColor: themed.well,
+                border: `1px solid ${themed.border}`,
+                color: themed.textStrong
               }}
             >
               {event.title}
@@ -245,16 +245,16 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
             <div>
               <h4 
                 className="text-sm font-medium mb-2" 
-                style={{ color: colors.text.secondary.dark }}
+                style={{ color: themed.textMuted }}
               >
                 Description
               </h4>
               <div 
                 className="p-4 rounded-md text-sm leading-relaxed" 
                 style={{
-                  backgroundColor: colors.surface.dark,
-                  border: `1px solid ${colors.border.dark}`,
-                  color: colors.text.primary.dark
+                  backgroundColor: themed.well,
+                  border: `1px solid ${themed.border}`,
+                  color: themed.textStrong
                 }}
               >
                 {event.description}
@@ -269,16 +269,16 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
         <div>
           <h4 
             className="text-sm font-medium mb-2" 
-            style={{ color: colors.text.secondary.dark }}
+            style={{ color: themed.textMuted }}
           >
             Full Prompt
           </h4>
           <div 
             className="p-4 rounded-lg text-sm max-h-64 overflow-y-auto" 
             style={{
-              backgroundColor: colors.surface.elevated.dark,
-              border: `1px solid ${colors.border.dark}`,
-              color: colors.text.primary.dark
+              backgroundColor: themed.inset,
+              border: `1px solid ${themed.border}`,
+              color: themed.textStrong
             }}
           >
             <pre className="whitespace-pre-wrap break-words font-mono">{event.fullPromptText}</pre>
@@ -291,16 +291,16 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
         <div>
           <h4 
             className="text-sm font-medium mb-2" 
-            style={{ color: colors.text.secondary.dark }}
+            style={{ color: themed.textMuted }}
           >
             Assistant Response
           </h4>
           <div 
             className="p-4 rounded-lg text-sm max-h-64 overflow-y-auto" 
             style={{
-              backgroundColor: colors.surface.elevated.dark,
-              border: `1px solid ${colors.border.dark}`,
-              color: colors.text.primary.dark
+              backgroundColor: themed.inset,
+              border: `1px solid ${themed.border}`,
+              color: themed.textStrong
             }}
           >
             <pre className="whitespace-pre-wrap break-words font-mono">{event.fullResponseText}</pre>
@@ -313,7 +313,7 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
         <div className="space-y-4">
           <h3 
             className="text-lg font-semibold" 
-            style={{ color: colors.text.primary.dark }}
+            style={{ color: themed.textStrong }}
           >
             Statistics
           </h3>
@@ -322,36 +322,36 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
           <div 
             className="p-4 rounded-md" 
             style={{
-              backgroundColor: colors.surface.dark,
-              border: `1px solid ${colors.border.dark}`
+              backgroundColor: themed.well,
+              border: `1px solid ${themed.border}`
             }}
           >
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span style={{ color: colors.text.secondary.dark }}>Prompts:</span>
-                  <span style={{ color: colors.text.primary.dark }}>{event.stats.promptCount}</span>
+                  <span style={{ color: themed.textMuted }}>Prompts:</span>
+                  <span style={{ color: themed.textStrong }}>{event.stats.promptCount}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ color: colors.text.secondary.dark }}>Tool Invocations:</span>
-                  <span style={{ color: colors.text.primary.dark }}>{event.stats.toolInvocations}</span>
+                  <span style={{ color: themed.textMuted }}>Tool Invocations:</span>
+                  <span style={{ color: themed.textStrong }}>{event.stats.toolInvocations}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ color: colors.text.secondary.dark }}>Files Created:</span>
-                  <span style={{ color: colors.text.primary.dark }}>{event.stats.filesCreated}</span>
+                  <span style={{ color: themed.textMuted }}>Files Created:</span>
+                  <span style={{ color: themed.textStrong }}>{event.stats.filesCreated}</span>
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span style={{ color: colors.text.secondary.dark }}>Files Modified:</span>
-                  <span style={{ color: colors.text.primary.dark }}>{event.stats.filesModified}</span>
+                  <span style={{ color: themed.textMuted }}>Files Modified:</span>
+                  <span style={{ color: themed.textStrong }}>{event.stats.filesModified}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ color: colors.text.secondary.dark }}>Lines Added:</span>
+                  <span style={{ color: themed.textMuted }}>Lines Added:</span>
                   <span style={{ color: colors.success }}>+{event.stats.linesAdded}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ color: colors.text.secondary.dark }}>Lines Deleted:</span>
+                  <span style={{ color: themed.textMuted }}>Lines Deleted:</span>
                   <span style={{ color: colors.error }}>-{event.stats.linesDeleted}</span>
                 </div>
               </div>
@@ -361,11 +361,11 @@ const SpecDetailsView: React.FC<SpecDetailsViewProps> = ({ event }) => {
           {/* Enhanced Analytics */}
           <div 
             className="space-y-4 pt-4" 
-            style={{ borderTop: `1px solid ${colors.border.dark}` }}
+            style={{ borderTop: `1px solid ${themed.border}` }}
           >
             <h4 
               className="text-lg font-medium" 
-              style={{ color: colors.text.primary.dark }}
+              style={{ color: themed.textStrong }}
             >
               Enhanced Analytics
             </h4>

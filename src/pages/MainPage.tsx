@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TimelineVisualization } from '../components/TimelineVisualization';
 import ErrorBoundary from '../components/error/ErrorBoundary';
 import { useLogger } from '../utils/logging/hooks/useLogger';
+import { themed } from '../config/colors';
 
 
 interface MainPageProps {
@@ -150,8 +151,8 @@ const WelcomeMessage: React.FC = () => (
           <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z" />
         </svg>
       </div>
-      <h2 className="text-3xl font-bold mb-4 text-white">Welcome to Timeline</h2>
-      <p className="text-gray-300 mb-6 text-lg">
+      <h2 className="text-3xl font-bold mb-4" style={{ color: themed.textStrong }}>Welcome to Timeline</h2>
+      <p className="mb-6 text-lg" style={{ color: themed.textMuted }}>
         Please click the settings icon in the top right corner to enter a Git repository URL.
       </p>
       <button
@@ -165,9 +166,9 @@ const WelcomeMessage: React.FC = () => (
       >
         View coding KB history (Dolt)
       </button>
-      <div className="bg-gray-800/50 p-5 rounded-lg text-left text-sm border border-gray-700">
-        <p className="mb-3 text-white font-medium">Supported formats:</p>
-        <ul className="space-y-2 text-gray-300">
+      <div className="p-5 rounded-lg text-left text-sm border" style={{ backgroundColor: themed.inset, borderColor: themed.border }}>
+        <p className="mb-3 font-medium" style={{ color: themed.textStrong }}>Supported formats:</p>
+        <ul className="space-y-2" style={{ color: themed.text }}>
           <li className="flex items-center gap-2">
             <span className="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400">1</span>
             <span>HTTPS: <code className="px-1.5 py-0.5 bg-indigo-500/10 rounded text-indigo-400">https://github.com/username/repo.git</code></span>

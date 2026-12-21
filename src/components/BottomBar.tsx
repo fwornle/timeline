@@ -243,8 +243,8 @@ const BottomBar: React.FC<BottomBarProps> = ({
     <div
       className="border-top py-3"
       style={{
-        backgroundColor: 'var(--color-surface-elevated-light)',
-        borderTopColor: 'var(--color-border-light)',
+        backgroundColor: 'var(--tl-chrome-bg)',
+        borderTopColor: 'var(--tl-chrome-border)',
         boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)'
       }}
     >
@@ -345,19 +345,19 @@ const BottomBar: React.FC<BottomBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: 'transparent',
-                      border: '1px solid var(--color-primary-400)',
-                      color: 'var(--color-primary-700)',
+                      border: '1px solid var(--tl-btn-border)',
+                      color: 'var(--tl-btn-text)',
                       borderRadius: '6px',
                       padding: '0.25rem 0.5rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--color-primary-100)';
-                      e.currentTarget.style.borderColor = 'var(--color-primary-500)';
+                      e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
+                      e.currentTarget.style.borderColor = 'var(--tl-btn-hover-border)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                      e.currentTarget.style.borderColor = 'var(--tl-btn-border)';
                     }}
                     onClick={onViewAllClick}
                     title="View all events"
@@ -368,19 +368,19 @@ const BottomBar: React.FC<BottomBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: 'transparent',
-                      border: '1px solid var(--color-primary-400)',
-                      color: 'var(--color-primary-700)',
+                      border: '1px solid var(--tl-btn-border)',
+                      color: 'var(--tl-btn-text)',
                       borderRadius: '6px',
                       padding: '0.25rem 0.5rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--color-primary-100)';
-                      e.currentTarget.style.borderColor = 'var(--color-primary-500)';
+                      e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
+                      e.currentTarget.style.borderColor = 'var(--tl-btn-hover-border)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                      e.currentTarget.style.borderColor = 'var(--tl-btn-border)';
                     }}
                     onClick={onFocusCurrentClick}
                     title="Focus on current position"
@@ -392,19 +392,19 @@ const BottomBar: React.FC<BottomBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: 'transparent',
-                      border: '1px solid var(--color-primary-400)',
-                      color: 'var(--color-primary-700)',
+                      border: '1px solid var(--tl-btn-border)',
+                      color: 'var(--tl-btn-text)',
                       borderRadius: '6px',
                       padding: '0.25rem 0.5rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--color-primary-100)';
-                      e.currentTarget.style.borderColor = 'var(--color-primary-500)';
+                      e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
+                      e.currentTarget.style.borderColor = 'var(--tl-btn-hover-border)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                      e.currentTarget.style.borderColor = 'var(--tl-btn-border)';
                     }}
                     onClick={onResetTimeline}
                     title="Reset Timeline Position"
@@ -456,15 +456,15 @@ const BottomBar: React.FC<BottomBarProps> = ({
                   className="btn btn-sm"
                   style={{
                     backgroundColor: autoDrift ? 'var(--color-accent-600)' : 'transparent',
-                    border: '1px solid var(--color-accent-600)',
-                    color: autoDrift ? 'white' : 'var(--color-accent-600)',
+                    border: '1px solid var(--tl-link)',
+                    color: autoDrift ? 'white' : 'var(--tl-link)',
                     borderRadius: '6px',
                     padding: '0.25rem 0.5rem',
                     transition: 'all 0.2s ease'
                   }}
                   onMouseEnter={(e) => {
                     if (!autoDrift) {
-                      e.currentTarget.style.backgroundColor = 'var(--color-accent-50)';
+                      e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--color-accent-600) 14%, transparent)';
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -483,15 +483,15 @@ const BottomBar: React.FC<BottomBarProps> = ({
                   className="btn btn-sm"
                   style={{
                     backgroundColor: droneMode ? 'var(--color-primary-600)' : 'transparent',
-                    border: '1px solid var(--color-primary-600)',
-                    color: droneMode ? 'white' : 'var(--color-primary-600)',
+                    border: '1px solid var(--tl-btn-border)',
+                    color: droneMode ? 'white' : 'var(--tl-btn-text)',
                     borderRadius: '6px',
                     padding: '0.25rem 0.5rem',
                     transition: 'all 0.2s ease'
                   }}
                   onMouseEnter={(e) => {
                     if (!droneMode) {
-                      e.currentTarget.style.backgroundColor = 'var(--color-primary-50)';
+                      e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -520,7 +520,7 @@ const BottomBar: React.FC<BottomBarProps> = ({
                   }}
                   onMouseEnter={(e) => {
                     if (!debugMode) {
-                      e.currentTarget.style.backgroundColor = '#fef2f2';
+                      e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--color-error) 12%, transparent)';
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -554,15 +554,15 @@ const BottomBar: React.FC<BottomBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: cameraCyclingMode ? 'var(--color-primary-600)' : 'transparent',
-                      border: '1px solid var(--color-primary-600)',
-                      color: cameraCyclingMode ? 'white' : 'var(--color-primary-600)',
+                      border: '1px solid var(--tl-btn-border)',
+                      color: cameraCyclingMode ? 'white' : 'var(--tl-btn-text)',
                       borderRadius: '6px',
                       padding: '0.25rem 0.5rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
                       if (!cameraCyclingMode) {
-                        e.currentTarget.style.backgroundColor = 'var(--color-primary-50)';
+                        e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
                       }
                     }}
                     onMouseLeave={(e) => {
@@ -583,15 +583,15 @@ const BottomBar: React.FC<BottomBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: performanceProfilingEnabled ? 'var(--color-accent-600)' : 'transparent',
-                      border: '1px solid var(--color-accent-600)',
-                      color: performanceProfilingEnabled ? 'white' : 'var(--color-accent-600)',
+                      border: '1px solid var(--tl-link)',
+                      color: performanceProfilingEnabled ? 'white' : 'var(--tl-link)',
                       borderRadius: '6px',
                       padding: '0.25rem 0.5rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
                       if (!performanceProfilingEnabled) {
-                        e.currentTarget.style.backgroundColor = 'var(--color-accent-50)';
+                        e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--color-accent-600) 14%, transparent)';
                       }
                     }}
                     onMouseLeave={(e) => {
@@ -613,15 +613,15 @@ const BottomBar: React.FC<BottomBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: 'transparent',
-                      border: '1px solid var(--color-accent-600)',
-                      color: 'var(--color-accent-600)',
+                      border: '1px solid var(--tl-link)',
+                      color: 'var(--tl-link)',
                       borderRadius: '6px',
                       padding: '0.375rem 0.5rem',
                       transition: 'all 0.2s ease',
                       minWidth: '36px'
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--color-accent-50)';
+                      e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--color-accent-600) 14%, transparent)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
@@ -661,7 +661,7 @@ const BottomBar: React.FC<BottomBarProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        color: 'var(--color-primary-700)'
+                        color: 'var(--tl-btn-text)'
                       }}>
                         <i className="bi bi-camera"></i> Camera View Details
                       </div>
@@ -690,12 +690,12 @@ const BottomBar: React.FC<BottomBarProps> = ({
                             </div>
                             <div style={{
                               marginTop: '12px',
-                              color: 'var(--color-accent-600)',
+                              color: 'var(--tl-link)',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '6px',
                               padding: '8px',
-                              backgroundColor: 'var(--color-accent-50)',
+                              backgroundColor: 'color-mix(in srgb, var(--color-accent-600) 14%, transparent)',
                               borderRadius: '4px',
                               fontSize: '0.8rem'
                             }}>

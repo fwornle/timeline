@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Navbar, Container, OverlayTrigger, Tooltip, Overlay } from 'react-bootstrap';
 import PreferencesModal from './PreferencesModal';
 import { LoggingControl } from './ui/LoggingControl';
+import ThemeSwitch from './ThemeSwitch';
 import { useAppSelector } from '../store';
 import { useLogger } from '../utils/logging/hooks/useLogger';
 import { colors } from '../config/colors';
@@ -47,8 +48,8 @@ const TopBar: React.FC<TopBarProps> = ({
         className="w-100 px-0 mx-0 shadow-sm"
         style={{
           minHeight: '64px',
-          backgroundColor: 'var(--color-primary-800)',
-          borderBottom: '1px solid var(--color-border-light)'
+          backgroundColor: 'var(--tl-chrome-bg)',
+          borderBottom: '1px solid var(--tl-chrome-border)'
         }}
       >
         <Container fluid>
@@ -57,7 +58,7 @@ const TopBar: React.FC<TopBarProps> = ({
             <span
               className="d-none d-sm-inline fw-semibold"
               style={{
-                color: 'var(--color-primary-50)',
+                color: 'var(--tl-chrome-text)',
                 fontSize: '1.25rem',
                 letterSpacing: '-0.025em'
               }}
@@ -79,12 +80,7 @@ const TopBar: React.FC<TopBarProps> = ({
               boxShadow: 'none'
             }}
           >
-            <span
-              className="navbar-toggler-icon"
-              style={{
-                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28248, 250, 252, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e")`
-              }}
-            />
+            <span className="navbar-toggler-icon" />
           </button>
 
           <div className={collapseClassName} id="navbarNav">
@@ -94,7 +90,7 @@ const TopBar: React.FC<TopBarProps> = ({
                 <span
                   className="d-none d-md-inline"
                   style={{
-                    color: 'var(--color-primary-200)',
+                    color: 'var(--tl-chrome-muted)',
                     fontSize: '0.875rem',
                     fontFamily: 'monospace'
                   }}
@@ -114,23 +110,23 @@ const TopBar: React.FC<TopBarProps> = ({
                     className="btn btn-sm"
                     style={{
                       backgroundColor: isReloadingSoft ? colors.ui.reload.soft : 'transparent',
-                      border: '1px solid var(--color-primary-400)',
-                      color: 'var(--color-primary-100)',
+                      border: '1px solid var(--tl-btn-border)',
+                      color: 'var(--tl-btn-text)',
                       borderRadius: '6px',
                       padding: '0.375rem 0.75rem',
                       transition: 'all 0.2s ease'
                     }}
                     onMouseEnter={(e) => {
                       if (!isReloadingSoft) {
-                        e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
-                        e.currentTarget.style.borderColor = 'var(--color-primary-300)';
+                        e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
+                        e.currentTarget.style.borderColor = 'var(--tl-btn-hover-border)';
                       }
                       setShowSoftTooltip(true);
                     }}
                     onMouseLeave={(e) => {
                       if (!isReloadingSoft) {
                         e.currentTarget.style.backgroundColor = 'transparent';
-                        e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                        e.currentTarget.style.borderColor = 'var(--tl-btn-border)';
                       }
                       setShowSoftTooltip(false);
                     }}
@@ -213,19 +209,19 @@ const TopBar: React.FC<TopBarProps> = ({
                   className="btn btn-sm"
                   style={{
                     backgroundColor: 'transparent',
-                    border: '1px solid var(--color-primary-400)',
-                    color: 'var(--color-primary-100)',
+                    border: '1px solid var(--tl-btn-border)',
+                    color: 'var(--tl-btn-text)',
                     borderRadius: '6px',
                     padding: '0.375rem 0.75rem',
                     transition: 'all 0.2s ease'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
-                    e.currentTarget.style.borderColor = 'var(--color-primary-300)';
+                    e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
+                    e.currentTarget.style.borderColor = 'var(--tl-btn-hover-border)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                    e.currentTarget.style.borderColor = 'var(--tl-btn-border)';
                   }}
                   title="Logging Configuration"
                   aria-label="Logging Configuration"
@@ -236,24 +232,26 @@ const TopBar: React.FC<TopBarProps> = ({
                 </button>
               </OverlayTrigger>
 
+              <ThemeSwitch />
+
               {/* Settings Button */}
               <button
                 className="btn btn-sm"
                 style={{
                   backgroundColor: 'transparent',
-                  border: '1px solid var(--color-primary-400)',
-                  color: 'var(--color-primary-100)',
+                  border: '1px solid var(--tl-btn-border)',
+                  color: 'var(--tl-btn-text)',
                   borderRadius: '6px',
                   padding: '0.375rem 0.75rem',
                   transition: 'all 0.2s ease'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
-                  e.currentTarget.style.borderColor = 'var(--color-primary-300)';
+                  e.currentTarget.style.backgroundColor = 'var(--tl-btn-hover-bg)';
+                  e.currentTarget.style.borderColor = 'var(--tl-btn-hover-border)';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                  e.currentTarget.style.borderColor = 'var(--tl-btn-border)';
                 }}
                 title="Repository Settings"
                 aria-label="Repository Settings"
