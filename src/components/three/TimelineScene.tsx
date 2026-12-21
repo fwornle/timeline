@@ -4,6 +4,7 @@ import { TimelineCamera } from './TimelineCamera';
 import { TimelineAxis } from './TimelineAxis';
 import { ViewportFilteredEvents } from './ViewportFilteredEvents';
 import { TimelineDriftController } from './TimelineDriftController';
+import { SidebarViewOffset } from './SidebarViewOffset';
 import type { TimelineEvent } from '../../data/types/TimelineEvent';
 import { Vector3 } from 'three';
 import { useCallback, useEffect, useMemo } from 'react';
@@ -209,6 +210,7 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
         <pointLight position={[0, -10, 0]} intensity={0.5} color={threeColors.visualization.pointLight2} />
 
         {/* Core Components */}
+        <SidebarViewOffset />
         <TimelineCamera
           target={cameraTarget}
           events={events}
