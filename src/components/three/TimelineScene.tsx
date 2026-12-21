@@ -14,6 +14,7 @@ import { threeColors } from '../../config';
 import { calculateTimelineLength } from '../../utils/timeline/timelineCalculations';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { setIsMarkerDragging, setIsTimelineHovering } from '../../store/slices/uiSlice';
+import { useEffectiveTheme } from '../../hooks/useEffectiveTheme';
 
 
 export interface TimelineSceneProps {
@@ -63,6 +64,7 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
   disableCameraControls = false
 }) => {
   const logger = useLogger({ component: 'TimelineScene', topic: 'ui' });
+  const theme = useEffectiveTheme();
   const dispatch = useAppDispatch();
   
   // Get states from Redux
@@ -171,7 +173,12 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
       <Canvas
         shadows
         camera={{ position: [-35, 30, -50], fov: 45 }}
-        style={{ background: 'linear-gradient(to bottom, #0f172a, #1e293b)', height: '100%' }}
+        style={{
+          background: theme === 'dark'
+            ? 'linear-gradient(to bottom, #0f172a, #1e293b)'
+            : 'linear-gradient(to bottom, #f8fafc, #e2e8f0)',
+          height: '100%'
+        }}
         onWheel={() => {
           // Wheel events are handled by OrbitControls
           // Removed debug logging to reduce console spam
@@ -259,6 +266,8 @@ export const TimelineScene: React.FC<TimelineSceneProps> = ({
           position={[0, -0.01, 0]}
           infiniteGrid={true}
           followCamera={false}
+          cellColor={theme === 'dark' ? '#000000' : '#cbd5e1'}
+          sectionColor={theme === 'dark' ? '#2080ff' : '#60a5fa'}
         />
         <Environment preset="city" />
       </Canvas>

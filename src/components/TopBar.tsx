@@ -2,9 +2,16 @@ import React, { useState, useRef } from 'react';
 import { Navbar, Container, OverlayTrigger, Tooltip, Overlay } from 'react-bootstrap';
 import PreferencesModal from './PreferencesModal';
 import { LoggingControl } from './ui/LoggingControl';
-import { useAppSelector } from '../store';
+import { useAppSelector, useAppDispatch } from '../store';
+import { updatePreferences } from '../store/slices/preferencesSlice';
+import type { ThemeChoice } from '../hooks/useEffectiveTheme';
 import { useLogger } from '../utils/logging/hooks/useLogger';
 import { colors } from '../config/colors';
+
+// One click moves on: system → dark → light → system.
+const THEME_NEXT: Record<ThemeChoice, ThemeChoice> = { system: 'dark', dark: 'light', light: 'system' };
+const THEME_ICON: Record<ThemeChoice, string> = { system: 'bi-circle-half', dark: 'bi-moon-stars', light: 'bi-sun' };
+const THEME_LABEL: Record<ThemeChoice, string> = { system: 'System', dark: 'Dark', light: 'Light' };
 
 interface TopBarProps {
   onRepoUrlChange?: (url: string) => void;
@@ -31,6 +38,9 @@ const TopBar: React.FC<TopBarProps> = ({
   const isReloadingSoft = useAppSelector(state => state.ui.isReloadingSoft);
   const isReloadingHard = useAppSelector(state => state.ui.isReloadingHard);
   const logger = useLogger({ component: 'TopBar', topic: 'ui' });
+  const dispatch = useAppDispatch();
+  const themeChoice = (useAppSelector(state => state.preferences.theme) || 'system') as ThemeChoice;
+  const themeTitle = `Theme: ${THEME_LABEL[themeChoice]} — click for ${THEME_LABEL[THEME_NEXT[themeChoice]]}`;
 
   const handleRepoUrlChange = (url: string) => {
     if (onRepoUrlChange) {
@@ -236,6 +246,34 @@ const TopBar: React.FC<TopBarProps> = ({
                 </button>
               </OverlayTrigger>
 
+              {/* Theme Button: cycles system → dark → light */}
+              <button
+                className="btn btn-sm"
+                style={{
+                  backgroundColor: 'transparent',
+                  border: '1px solid var(--color-primary-400)',
+                  color: 'var(--color-primary-100)',
+                  borderRadius: '6px',
+                  padding: '0.375rem 0.75rem',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--color-primary-700)';
+                  e.currentTarget.style.borderColor = 'var(--color-primary-300)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.borderColor = 'var(--color-primary-400)';
+                }}
+                title={themeTitle}
+                aria-label={themeTitle}
+                data-testid="theme-toggle"
+                data-theme-choice={themeChoice}
+                onClick={() => dispatch(updatePreferences({ theme: THEME_NEXT[themeChoice] }))}
+              >
+                <i className={`bi ${THEME_ICON[themeChoice]}`} />
+              </button>
+
               {/* Settings Button */}
               <button
                 className="btn btn-sm"
@@ -255,8 +293,8 @@ const TopBar: React.FC<TopBarProps> = ({
                   e.currentTarget.style.backgroundColor = 'transparent';
                   e.currentTarget.style.borderColor = 'var(--color-primary-400)';
                 }}
-                title="Repository Settings"
-                aria-label="Repository Settings"
+                title="Settings"
+                aria-label="Settings"
                 onClick={() => setShowPrefs(true)}
                 disabled={isLoading}
               >

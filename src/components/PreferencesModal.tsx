@@ -21,11 +21,15 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
   const [repoUrl, setRepoUrl] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  // `?source=dolt`: the timeline shows the coding KB's own Dolt history. Its
+  // location is known, so there is no repository to choose or validate.
+  const doltMode = new URLSearchParams(window.location.search).get('source') === 'dolt';
 
   useEffect(() => {
     if (show) {
       setPrefs(preferences);
-      setRepoUrl(preferences.repoUrl || '');
+      const saved = preferences.repoUrl || '';
+      setRepoUrl(saved.startsWith('dolt://') ? '' : saved);
       setUsername(preferences.username || '');
       setPassword(''); // Don't populate password for security
       setSuccess(false);
@@ -40,27 +44,35 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
 
   const validate = useCallback(() => {
     const errs: { [k: string]: string } = {};
+    if (doltMode) return errs;
     if (repoUrl && !repoUrl.match(/^(https?:\/\/|git@|ssh:\/\/).+\.git$/)) {
       errs.repoUrl = 'Repository URL should end with .git and start with http://, https://, git@, or ssh://';
     }
     return errs;
-  }, [repoUrl]);
+  }, [repoUrl, doltMode]);
 
   const handleSave = useCallback(() => {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
+    // Update other preferences (excluding repoUrl and username)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { repoUrl: _repoUrl, username: _username, ...otherPrefs } = prefs;
+    dispatch(updatePreferences(otherPrefs));
+
+    if (doltMode) {
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 1500);
+      onClose();
+      return;
+    }
+
     // Update repository preferences (which will also add to recent repositories)
     dispatch(updateRepositoryPreferences({
       repoUrl,
       username: username || undefined
     }));
-    
-    // Update other preferences (excluding repoUrl and username)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { repoUrl: _repoUrl, username: _username, ...otherPrefs } = prefs;
-    dispatch(updatePreferences(otherPrefs));
 
     // Store credentials if provided for HTTPS URLs
     if (repoUrl.startsWith('http')) {
@@ -82,7 +94,7 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
     setSuccess(true);
     setTimeout(() => setSuccess(false), 1500);
     onClose();
-  }, [dispatch, repoUrl, username, password, prefs, onRepoUrlChange, onClose, validate]);
+  }, [dispatch, repoUrl, username, password, prefs, onRepoUrlChange, onClose, validate, doltMode]);
 
   // Handle keyboard shortcuts
   useEffect(() => {
@@ -129,7 +141,7 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
           fontWeight: '600',
           fontSize: '1.25rem'
         }}>
-          Repository Settings
+          Settings
         </Modal.Title>
       </Modal.Header>
       <Modal.Body style={{
@@ -137,99 +149,100 @@ const PreferencesModal: React.FC<PreferencesModalProps> = ({ show, onClose, onRe
         color: 'var(--color-text-primary-light)'
       }}>
         <Form>
-          <Form.Group className="mb-3">
-            <Form.Label>Git Repository URL</Form.Label>
-            <Form.Control
-              type="text"
-              placeholder="https://github.com/username/repo.git or git@github.com:username/repo.git"
-              value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleSave();
-                }
-              }}
-              isInvalid={!!errors.repoUrl}
-            />
-            <Form.Control.Feedback type="invalid">{errors.repoUrl}</Form.Control.Feedback>
-            
-            {preferences.recentRepositories && preferences.recentRepositories.length > 0 && (
-              <div className="mt-2">
-                <Form.Text className="text-muted d-block mb-1">
-                  Or select from recent repositories:
-                </Form.Text>
-                <Form.Select
-                  size="sm"
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      setRepoUrl(e.target.value);
-                    }
-                  }}
-                  style={{
-                    backgroundColor: 'var(--color-surface-elevated-light)',
-                    border: '1px solid var(--color-border-light)',
-                    color: 'var(--color-text-primary-light)'
-                  }}
-                >
-                  <option value="">Select a recent repository...</option>
-                  {preferences.recentRepositories.map((url, index) => (
-                    <option key={index} value={url}>
-                      {url.replace(/^https?:\/\//, '').replace(/\.git$/, '')}
-                    </option>
-                  ))}
-                </Form.Select>
-              </div>
-            )}
-            
-            <Form.Text className="text-muted mt-2 d-block">
-              Enter the URL of the Git repository you want to visualize.
-              Both HTTPS and SSH formats are supported.
-            </Form.Text>
-          </Form.Group>
-
-          {repoUrl && repoUrl.startsWith('http') && (
+          {doltMode ? (
+            <Form.Group className="mb-3" data-testid="source-dolt">
+              <Form.Label>Source</Form.Label>
+              <div style={{ fontFamily: 'monospace' }}>dolt://knowledge</div>
+              <Form.Text className="text-muted d-block">
+                The coding knowledge base: every observation, digest and insight in its
+                Dolt history, served by coding. Nothing to configure. Open the timeline
+                without <code>?source=dolt</code> to look at a Git repository instead.
+              </Form.Text>
+            </Form.Group>
+          ) : (
             <>
-              <Form.Group className="mb-3">
-                <Form.Label>Username (for private HTTPS repositories)</Form.Label>
-                <Form.Control
-                  type="text"
-                  placeholder="Git username (optional for public repos)"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Git Repository URL</Form.Label>
+              <Form.Control
+                type="text"
+                placeholder="https://github.com/username/repo.git or git@github.com:username/repo.git"
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSave();
+                  }
+                }}
+                isInvalid={!!errors.repoUrl}
+              />
+              <Form.Control.Feedback type="invalid">{errors.repoUrl}</Form.Control.Feedback>
+            
+              {preferences.recentRepositories && preferences.recentRepositories.length > 0 && (
+                <div className="mt-2">
+                  <Form.Text className="text-muted d-block mb-1">
+                    Or select from recent repositories:
+                  </Form.Text>
+                  <Form.Select
+                    size="sm"
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setRepoUrl(e.target.value);
+                      }
+                    }}
+                    style={{
+                      backgroundColor: 'var(--color-surface-elevated-light)',
+                      border: '1px solid var(--color-border-light)',
+                      color: 'var(--color-text-primary-light)'
+                    }}
+                  >
+                    <option value="">Select a recent repository...</option>
+                    {preferences.recentRepositories.map((url, index) => (
+                      <option key={index} value={url}>
+                        {url.replace(/^https?:\/\//, '').replace(/\.git$/, '')}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </div>
+              )}
+            
+              <Form.Text className="text-muted mt-2 d-block">
+                Enter the URL of the Git repository you want to visualize.
+                Both HTTPS and SSH formats are supported.
+              </Form.Text>
+            </Form.Group>
 
-              <Form.Group className="mb-3">
-                <Form.Label>Password/Token (for private HTTPS repositories)</Form.Label>
-                <Form.Control
-                  type="password"
-                  placeholder="Personal access token (optional for public repos)"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                />
-                <Form.Text muted>
-                  Leave empty for public repositories. For private repos, use a personal access token
-                  instead of your password (GitHub requires this). Credentials are stored locally in your browser.
-                </Form.Text>
-              </Form.Group>
+            {repoUrl && repoUrl.startsWith('http') && (
+              <>
+                <Form.Group className="mb-3">
+                  <Form.Label>Username (for private HTTPS repositories)</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="Git username (optional for public repos)"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                  <Form.Label>Password/Token (for private HTTPS repositories)</Form.Label>
+                  <Form.Control
+                    type="password"
+                    placeholder="Personal access token (optional for public repos)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                  <Form.Text muted>
+                    Leave empty for public repositories. For private repos, use a personal access token
+                    instead of your password (GitHub requires this). Credentials are stored locally in your browser.
+                  </Form.Text>
+                </Form.Group>
+              </>
+            )}
             </>
           )}
-
-          <Form.Group className="mb-3">
-            <Form.Label>Theme</Form.Label>
-            <Form.Select
-              name="theme"
-              value={prefs.theme || 'system'}
-              onChange={handleChange}
-            >
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="system">System</option>
-            </Form.Select>
-          </Form.Group>
 
           <Form.Group className="mb-3">
             <Form.Label>Timezone</Form.Label>
